@@ -1,12 +1,12 @@
 # Execution Playbook (Level 1+)
 
-Read this file only after the user approves the plan and `.swarm/.plan-lock` is removed.
+Read this file only after the user approves the plan at the decision gate.
 
 ## 1. Board & Workspace (`.swarm/<short-job>/`)
 
 Use the job folder created during planning (`.swarm/<short-job>/`):
 - `plan.md`: Opus-supervised plan + recorded user approval decision.
-- `board.md`: goal, approved ownership table (`worker | owned | forbidden | model | effort`), locked shared interfaces, verification commands, decisions, and status log.
+- `board.md`: goal, approved ownership table (`worker | owned | forbidden | model`), locked shared interfaces, verification commands, decisions, and status log.
 - `reports/<worker>.md`: per-worker detailed report.
 
 Rules:
@@ -29,18 +29,18 @@ Launch independent workers in parallel in a **single message** with `run_in_back
 
 When installed as a plugin, agent names are namespaced under `scout-swarm:` (if copied manually into `.claude/agents/`, omit the prefix):
 
-- **Plan Auditor (planning phase only, Mode B):** `scout-swarm:swarm-architect` (`opus`, `effort: high`, read-only, `omitClaudeMd: true`).
-- **Scouts / Readers:** `scout-swarm:swarm-scout` (`sonnet`, `effort: low`, read-only, `omitClaudeMd: true`). Fallback: `Explore` with `model: "sonnet"`.
-- **Writers:** `scout-swarm:swarm-writer` (`sonnet`, `effort: medium`, `isolation: "worktree"`, `omitClaudeMd: true`).
+- **Plan Auditor (planning phase only, Mode B):** `scout-swarm:swarm-architect` (`model: "opus"`, read-only).
+- **Scouts / Readers:** `scout-swarm:swarm-scout` (`model: "sonnet"`, read-only). Fallback: `Explore` with `model: "sonnet"`.
+- **Writers:** `scout-swarm:swarm-writer` (`model: "sonnet"`, pass `isolation: "worktree"` in git repos).
   - For parts Opus designated as critical (or on escalation), pass explicit `model: "opus"` when invoking the Agent tool.
   - Fallback if plugin agents unavailable: `general-purpose` with `isolation: "worktree"` and explicit `model`.
   - If worktree isolation is unavailable or denied, do not improvise silently—ask the user. With approval, create manual worktrees (`git worktree add -b swarm/<job>/<worker> ../<repo>-wt-<worker>`) and instruct each writer to work strictly inside that path.
   - In non-git directories, skip worktrees and enforce strict disjoint file ownership.
-- **Verifiers:** `scout-swarm:swarm-verifier` (`opus`, `effort: high`, `omitClaudeMd: true`, no source edits). Pass `model: "sonnet"` in Economy mode or for non-critical tasks. Fallback: `general-purpose` with strict no-edit instructions.
+- **Verifiers:** `scout-swarm:swarm-verifier` (`model: "opus"`, no source edits). Pass `model: "sonnet"` in Economy mode or for non-critical tasks. Fallback: `general-purpose` with strict no-edit instructions.
 
 ## 4. Brief Template & Report Contract
 
-Workers do not see this conversation (and plugin agents use `omitClaudeMd: true` to save tokens). Include everything each worker needs concisely:
+Workers do not see this conversation. Include everything each worker needs concisely:
 - **Scope:** exact files/folders owned, and explicitly forbidden paths.
 - **Context:** locked shared interfaces from `plan.md`, key project conventions from `CLAUDE.md` relevant to this part, setup command (if dependencies must be installed once), and verification commands.
 - **Paths:** absolute path to `board.md` (read-only reference) and absolute path to `reports/<worker>.md` (write target). Never paste another worker's full report into a brief—pass its file path.
@@ -73,7 +73,7 @@ As background notifications arrive:
 5. **Finalize & Cleanup:**
    - Once green, merge `swarm/<job>/integration` into `base_branch` (never `git push` unless asked).
    - Clean up temporary worktrees (`git worktree remove`) and delete merged `swarm/<job>/*` branches.
-   - Ensure `.swarm/.plan-lock` does not exist. Keep `.swarm/<job>/` for traceability unless the user asks to delete it.
+   - Keep `.swarm/<job>/` for traceability unless the user asks to delete it.
 
 ## 6. User Feedback & Wrap-Up
 

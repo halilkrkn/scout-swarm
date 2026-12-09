@@ -1,16 +1,16 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "scout-swarm",
-  "version": "3.0.1",
-  "description": "Opus-supervised, cost-aware parallel subagent orchestrator plugin for Claude Code with mandatory plan approval lock.",
+  "version": "3.0.2",
+  "description": "Opus-supervised, cost-aware parallel subagent orchestrator plugin for Claude Code with mandatory plan approval and two-stage integration verification.",
   "owner": {
     "name": "halilkrkn"
   },
   "plugins": [
     {
       "name": "scout-swarm",
-      "version": "3.0.1",
-      "description": "Dual-mode Opus-supervised parallel subagent coordinator for Claude Code with mandatory plan generation, PreToolUse approval lock, dynamic context injection, and two-stage integration verification.",
+      "version": "3.0.2",
+      "description": "Dual-mode Opus-supervised parallel subagent coordinator for Claude Code with mandatory plan generation, user approval gate, and two-stage integration verification.",
       "source": "./plugins/scout-swarm"
     }
   ]

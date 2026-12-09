@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "scout-swarm",
-  "version": "3.0.1",
-  "description": "Dual-mode Opus-supervised parallel subagent coordinator for Claude Code with mandatory plan approval lock, dynamic repo snapshot injection, and two-stage integration verification.",
+  "version": "3.0.2",
+  "description": "Dual-mode Opus-supervised parallel subagent coordinator for Claude Code with mandatory plan generation, user approval gate, and two-stage integration verification.",
   "icon": "./.claude-plugin/icon.png",
   "author": {
     "name": "halilkrkn"
@@ -18,7 +18,6 @@
     "sonnet",
     "worktree",
     "parallel",
-    "orchestrator",
-    "plan-gate"
+    "orchestrator"
   ]
 }

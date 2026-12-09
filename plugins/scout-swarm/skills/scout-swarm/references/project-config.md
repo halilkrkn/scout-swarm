@@ -18,7 +18,6 @@
 - **Watch the 5-minute cache TTL:** review and approve plans promptly while the prompt cache is warm (or set `ENABLE_PROMPT_CACHING_1H=1` if supported by your plan).
 - **Keep `.claudeignore` and `.worktreeinclude` configured:** prevents workers from scanning build artifacts/datasets and automatically copies gitignored `.env`/local config files into worktrees.
 - **Unpushed local commits in worktrees:** if you start swarms from unpushed local commits, set `"worktree": { "baseRef": "head" }` in `.claude/settings.json`.
-- **Plan-gate lock recovery:** if a session is aborted mid-planning, delete `.swarm/.plan-lock` (stale locks older than 4 hours auto-expire).
 
 ## 4. Per-Project Overrides (`.claude/swarm.md`)
 
