@@ -1,16 +1,6 @@
 #!/usr/bin/env node
 /**
- * scout-swarm v3 PreToolUse Plan-Approval Hard Gate (Cross-platform: Windows / macOS / Linux)
- *
- * Behavior:
- * - Zero interference in normal sessions: if `.swarm/.plan-lock` does not exist, exits 0 immediately.
- * - While `.swarm/.plan-lock` is active (created when /scout-swarm starts):
- *   * Edit/Write/MultiEdit/NotebookEdit: ALLOWED only inside `.swarm/` (for plan.md / board.md).
- *     Blocked (exit 2) for all project source/test/config files.
- *   * Agent: ALLOWED only for read-only planning/scouting subagents
- *     (`swarm-scout`, `swarm-architect`, `Explore`, `Plan`).
- *     Blocked (exit 2) for writers, verifiers, or general-purpose agents.
- * - Stale-lock safeguard: locks older than 4 hours are automatically treated as stale and ignored.
+ * scout-swarm v3.0.1 PreToolUse Plan-Approval Hard Gate (Cross-platform: Windows / macOS / Linux)
  */
 
 import fs from "node:fs";
@@ -90,12 +80,10 @@ async function main() {
   const projectRoot = findProjectRoot(payload.cwd);
   const lockFile = path.join(projectRoot, ".swarm", ".plan-lock");
 
-  // Inactive outside /scout-swarm planning phase
   if (!fs.existsSync(lockFile)) {
     process.exit(0);
   }
 
-  // Auto-ignore stale locks (>4h) so abandoned sessions never trap the user
   try {
     const stat = fs.statSync(lockFile);
     if (Date.now() - stat.mtimeMs > STALE_LOCK_MS) {
@@ -109,7 +97,6 @@ async function main() {
   const toolName = String(payload.tool_name || "");
   const toolInput = payload.tool_input || {};
 
-  // 1. Guard file mutation tools
   if (
     toolName === "Edit" ||
     toolName === "Write" ||
@@ -127,10 +114,8 @@ async function main() {
     );
   }
 
-  // 2. Guard Agent spawning
   if (toolName === "Agent") {
     const rawType = String(toolInput.subagent_type || "").trim();
-    // Strip plugin namespace prefix (e.g. "scout-swarm:swarm-architect" -> "swarm-architect")
     const baseType = rawType.includes(":")
       ? rawType.split(":").pop().toLowerCase()
       : rawType.toLowerCase();

@@ -1,6 +1,6 @@
-# scout-swarm (v3 Plugin & Marketplace)
+# scout-swarm (v3.0.1 Plugin & Marketplace)
 
-An **Opus-supervised, cost-aware parallel subagent orchestrator plugin for Claude Code** with mandatory plan generation, a cross-platform `PreToolUse` approval lock, dynamic repo snapshot injection, and two-stage integration verification.
+An **Opus-supervised, cost-aware parallel subagent orchestrator plugin for Claude Code** with mandatory plan generation, a cross-platform `PreToolUse` approval lock, dynamic repo snapshot injection, two-stage integration verification, and a custom 512x512 directory icon.
 
 [English](#english) · [Türkçe](#türkçe)
 
@@ -8,7 +8,7 @@ An **Opus-supervised, cost-aware parallel subagent orchestrator plugin for Claud
 
 ## English
 
-### Key Capabilities in v3
+### Key Capabilities in v3.0.1
 
 - **Dual-Mode Opus Supervision:**
   - **Mode A (Opus Main Session):** Opus plans directly, locks interfaces, routes each worker to `sonnet` or `opus`, and delegates heavy implementation to parallel Sonnet worktrees.
@@ -19,16 +19,17 @@ An **Opus-supervised, cost-aware parallel subagent orchestrator plugin for Claud
   - `swarm-scout` (`sonnet`, `low`) — read-only module/coupling mapper
   - `swarm-writer` (`sonnet`, `medium`, `isolation: worktree`) — isolated coder (overridden to `opus` for critical parts/escalations)
   - `swarm-verifier` (`opus`, `high`) — fail-fast build/lint/test/E2E verifier on `swarm/<job>/integration`
-- **Progressive Disclosure & Reliability:** Compact `SKILL.md` core, on-demand `references/` playbooks, single-writer `board.md`, circuit breaker (max 2 fix rounds, max 1 Opus escalation), and automatic worktree/branch cleanup.
+- **Directory-Ready Manifest & Icon:** Includes `.claude-plugin/icon.png` (512x512 PNG) and `"icon": "./.claude-plugin/icon.png"` in `plugin.json` for submission to the official Claude Code Plugin Directory (`claude.ai/directory/manage`).
 
 ### Repository & Plugin Structure
 
 ```text
 .claude-plugin/
-└── marketplace.json                        # GitHub Marketplace catalog
+└── marketplace.json                        # GitHub Marketplace catalog (v3.0.1)
 plugins/scout-swarm/
 ├── .claude-plugin/
-│   └── plugin.json                         # Plugin manifest
+│   ├── plugin.json                         # Plugin manifest with icon field (v3.0.1)
+│   └── icon.png                            # 512x512 square PNG plugin icon
 ├── hooks/
 │   └── hooks.json                          # PreToolUse plan-approval hard gate
 ├── scripts/
@@ -60,9 +61,9 @@ claude plugin validate ./plugins/scout-swarm
 claude --plugin-dir ./plugins/scout-swarm
 ```
 
-#### 2. Permanent Install via GitHub Marketplace (for you & other users)
+#### 2. Permanent Install via GitHub Marketplace
 
-After pushing this repository to GitHub (`halilkrkn/scout-swarm`), anyone can install with two commands inside Claude Code:
+After pushing this repository to GitHub (`halilkrkn/scout-swarm`), install with two commands inside Claude Code:
 
 ```text
 /plugin marketplace add halilkrkn/scout-swarm
@@ -86,7 +87,7 @@ Copy `examples/swarm.md` to `.claude/swarm.md`, `examples/.worktreeinclude` to `
 
 ## Türkçe
 
-### v3 Özellikleri
+### v3.0.1 Özellikleri
 
 - **Çift Kipli Opus Denetimi:**
   - **Kip A (Ana Oturum Opus):** Opus doğrudan planlar, ortak arayüzleri kilitler, paralel işçilerin modellerini (`sonnet` / `opus`) belirler ve ağır kodlamayı paralel Sonnet worktree işçilerine dağıtır.
@@ -97,18 +98,18 @@ Copy `examples/swarm.md` to `.claude/swarm.md`, `examples/.worktreeinclude` to `
   - `swarm-scout` (`sonnet`, `low`) — salt okunur modül ve coupling keşifçisi
   - `swarm-writer` (`sonnet`, `medium`, `isolation: worktree`) — izole yazar (kritik modülde/yükseltmede `opus` override)
   - `swarm-verifier` (`opus`, `high`) — `swarm/<job>/integration` dalında fail-fast test ve E2E denetçisi
-- **Çapraz Platform & Token Hijyeni:** Windows, macOS ve Linux uyumlu Node.js hook betiği (`exec` formu), tek-yazıcılı `board.md`, kota kesici (*circuit breaker*), `.worktreeinclude` ve `.claudeignore` şablonları.
+- **Dizin Uyumlu İkon ve Manifest:** Resmi Claude Code eklenti dizini (`claude.ai/directory/manage`) için `512x512` kare PNG simge (`.claude-plugin/icon.png`) ve `plugin.json` içinde `"icon"` tanımı içerir.
 
 ### Kurulum
 
-#### 1. Yerel Anında Test (kopyalama yapmadan)
+#### 1. Yerel Anında Test
 
 ```bash
 claude plugin validate ./plugins/scout-swarm
 claude --plugin-dir ./plugins/scout-swarm
 ```
 
-#### 2. GitHub Marketplace ile Kalıcı Kurulum (kendiniz ve başkaları için)
+#### 2. GitHub Marketplace ile Kalıcı Kurulum
 
 Dosyaları GitHub reponuza (`halilkrkn/scout-swarm`) push ettikten sonra Claude Code içinde:
 
@@ -117,11 +118,7 @@ Dosyaları GitHub reponuza (`halilkrkn/scout-swarm`) push ettikten sonra Claude 
 /plugin install scout-swarm@scout-swarm
 ```
 
-*(Güncelleme için ileride sadece `/plugin marketplace update` ve `/plugin update scout-swarm` yeterlidir.)*
-
-#### 3. Proje Bazlı İsteğe Bağlı Ayarlar
-
-`examples/swarm.md` dosyasını `.claude/swarm.md`, `examples/.worktreeinclude` ve `examples/.claudeignore` dosyalarını proje köküne kopyalayın; `.gitignore` içine `.swarm/` ve `.claude/worktrees/` ekleyin.
+*(Güncelleme için `/plugin marketplace update` ve `/plugin update scout-swarm` yeterlidir.)*
 
 ### Gereksinimler
 

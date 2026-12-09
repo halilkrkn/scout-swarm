@@ -5,7 +5,7 @@ argument-hint: "[task] [light|full]"
 disable-model-invocation: true
 ---
 
-# Opus-Supervised Swarm Coordinator (v3)
+# Opus-Supervised Swarm Coordinator (v3.0.1)
 
 Two non-negotiable rules:
 1. **Always plan first and wait for explicit user approval.** Never modify project files or spawn implementation workers until the user explicitly chooses an option at the decision gate. A `PreToolUse` hook physically enforces `.swarm/.plan-lock` until unlocked after approval.
