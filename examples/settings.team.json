@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "scout-swarm": {
+      "source": {
+        "source": "github",
+        "repo": "halilkrkn/scout-swarm"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "scout-swarm@scout-swarm": true
+  }
+}

@@ -1,6 +1,6 @@
-# scout-swarm
+# scout-swarm (v3 Plugin & Marketplace)
 
-A cost-aware **parallel subagent coordinator skill for Claude Code**, built for coding projects but usable for any project.
+An **Opus-supervised, cost-aware parallel subagent orchestrator plugin for Claude Code** with mandatory plan generation, a cross-platform `PreToolUse` approval lock, dynamic repo snapshot injection, and two-stage integration verification.
 
 [English](#english) · [Türkçe](#türkçe)
 
@@ -8,91 +8,124 @@ A cost-aware **parallel subagent coordinator skill for Claude Code**, built for 
 
 ## English
 
-**Idea:** a swarm is not always better. `scout-swarm` first *scouts* your project, tells you whether parallel agents are worth it, and lets **you** decide. If you go ahead, it sizes the team to the job and picks the cheapest sufficient model for each worker.
+### Key Capabilities in v3
 
-### What it does
+- **Dual-Mode Opus Supervision:**
+  - **Mode A (Opus Main Session):** Opus plans directly, locks interfaces, routes each worker to `sonnet` or `opus`, and delegates heavy implementation to parallel Sonnet worktrees.
+  - **Mode B (Sonnet Main Session):** Keeps your main session's prompt cache warm on Sonnet and deterministically runs `scout-swarm:swarm-architect` (`opus`, `effort: high`, read-only) on Level 2–3 (and critical Level 1) to audit coupling and route worker models (with optional early `/advisor opus` on Level 0–1).
+- **Mandatory Plan + Hard `PreToolUse` Approval Lock:** Invoking `/scout-swarm` engages `.swarm/.plan-lock` immediately via dynamic context injection. Until you explicitly approve the plan in the single `AskUserQuestion` gate, `scripts/plan-gate.mjs` physically blocks (exit code 2) all project file edits and writer/verifier subagent spawns. Zero interference in normal non-swarm sessions.
+- **4 Purpose-Built Subagents (`omitClaudeMd: true`):**
+  - `swarm-architect` (`opus`, `high`) — read-only architectural auditor & dynamic model router
+  - `swarm-scout` (`sonnet`, `low`) — read-only module/coupling mapper
+  - `swarm-writer` (`sonnet`, `medium`, `isolation: worktree`) — isolated coder (overridden to `opus` for critical parts/escalations)
+  - `swarm-verifier` (`opus`, `high`) — fail-fast build/lint/test/E2E verifier on `swarm/<job>/integration`
+- **Progressive Disclosure & Reliability:** Compact `SKILL.md` core, on-demand `references/` playbooks, single-writer `board.md`, circuit breaker (max 2 fix rounds, max 1 Opus escalation), and automatic worktree/branch cleanup.
 
-- **Pre-assessment:** cheap diagnosis (file tree, config, tests), optional read-only scout worker, then a short report: fit (Good / Partial / Poor), plan, rough cost vs. a single agent, risks.
-- **You decide:** for bigger jobs it asks "Continue with swarm / Single agent / Change the plan". Small jobs just proceed with a one-line notice.
-- **Right-sized levels 0 to 3:** no team for small or tightly coupled work; writers plus a verifier for independent parts.
-- **Model policy:** Haiku for mechanical work, the main model (Sonnet) by default, Opus only for critical verification, hard design, or after two failures. Escalate, do not start high.
-- **Coding-aware:** git worktree isolation (manual fallback if denied), complete shared interfaces, one owner for conflict files, build/lint/test gates, real (mock-free) integration test, verifier writes only under `/tmp`.
-- **File-based board:** `.swarm/<job>/board.md` plus per-worker reports, so nothing depends on special tools.
-- **Feedback:** reports who runs which model and where Opus was used; check quota with `/usage`.
+### Repository & Plugin Structure
 
-### Honest note on cost
-
-In our end-to-end test (a tiny Python CLI), a swarm used far more tokens than a single agent. Its value is **parallelism and independent verification**, not savings on small tasks. That is exactly why the skill reports fit first and never starts on its own.
-
-### Install
-
-```bash
-git clone https://github.com/halilkrkn/scout-swarm.git
-mkdir -p ~/.claude/skills
-cp -r scout-swarm/scout-swarm ~/.claude/skills/
+```text
+.claude-plugin/
+└── marketplace.json                        # GitHub Marketplace catalog
+plugins/scout-swarm/
+├── .claude-plugin/
+│   └── plugin.json                         # Plugin manifest
+├── hooks/
+│   └── hooks.json                          # PreToolUse plan-approval hard gate
+├── scripts/
+│   └── plan-gate.mjs                       # Cross-platform Node.js lock enforcer
+├── agents/
+│   ├── swarm-architect.md                  # Opus (high) — plan & model router
+│   ├── swarm-scout.md                      # Sonnet (low) — read-only scout
+│   ├── swarm-writer.md                     # Sonnet (medium) — worktree writer
+│   └── swarm-verifier.md                   # Opus (high) — integration verifier
+└── skills/scout-swarm/
+    ├── SKILL.md                            # Core coordinator + dynamic snapshot
+    └── references/
+        ├── execution.md                    # Board, spawning, integration, cleanup
+        ├── coding-gates.md                 # .worktreeinclude, port/DB isolation, gates
+        └── project-config.md               # Mode A/B, /advisor, cache hygiene
+examples/
+├── swarm.md                                # -> .claude/swarm.md
+├── .worktreeinclude                        # -> repo root
+├── .claudeignore                           # -> repo root
+└── settings.team.json                      # -> .claude/settings.json (team auto-install)
 ```
 
-Or per project: copy the `scout-swarm` folder to `<project>/.claude/skills/`.
+### Quick Start & Installation
 
-Then in Claude Code, say `/scout-swarm` or ask for a team, swarm or parallel agents.
+#### 1. Instant Local Testing (no copy needed)
 
-### Per-project settings (optional)
+```bash
+claude plugin validate ./plugins/scout-swarm
+claude --plugin-dir ./plugins/scout-swarm
+```
 
-Copy `examples/swarm.md` to `<project>/.claude/swarm.md` to define roles, models, rules and verification commands. These override the generic rules.
+#### 2. Permanent Install via GitHub Marketplace (for you & other users)
 
-### Optional user settings
+After pushing this repository to GitHub (`halilkrkn/scout-swarm`), anyone can install with two commands inside Claude Code:
 
-- `/model opusplan`: Opus plans, Sonnet executes.
-- `/advisor opus`: experimental; most useful for large jobs.
+```text
+/plugin marketplace add halilkrkn/scout-swarm
+/plugin install scout-swarm@scout-swarm
+```
 
-### Requirements
+*(CLI alternative with scope: `claude plugin install scout-swarm@scout-swarm --scope user` or `--scope project`.)*
 
-Claude Code with the Agent tool and git (for worktree isolation). No extra dependencies.
+#### 3. Optional Per-Project Config
+
+Copy `examples/swarm.md` to `.claude/swarm.md`, `examples/.worktreeinclude` to `.worktreeinclude`, and `examples/.claudeignore` to `.claudeignore`. Add `.swarm/` and `.claude/worktrees/` to `.gitignore`.
+
+#### 4. Run
+
+```text
+/scout-swarm <your task description>
+/scout-swarm <small check> light
+```
 
 ---
 
 ## Türkçe
 
-**Fikir:** swarm her zaman daha iyi değildir. `scout-swarm` önce projenizi **keşfeder**, paralel ajanların işe yarayıp yaramayacağını söyler ve kararı **size** bırakır. Devam ederseniz ekibi işe göre boyutlandırır ve her işçi için yeterli en ucuz modeli seçer.
+### v3 Özellikleri
 
-### Ne yapar
-
-- **Ön değerlendirme:** ucuz tanı (dosya ağacı, yapılandırma, testler), gerekirse salt okunur keşif işçisi, sonra kısa rapor: uygunluk (Uygun / Kısmen / Uygun değil), plan, tek ajana göre kaba maliyet, riskler.
-- **Karar sizin:** büyük işlerde "Swarm ile devam / Tek ajanla yap / Planı değiştir" diye sorar. Küçük işlerde tek satır bilgi verip devam eder.
-- **0 ile 3 arası seviyeler:** küçük veya sıkı bağlı işte ekip kurmaz; bağımsız parçalarda yazarlar ve bir doğrulayıcı kullanır.
-- **Model politikası:** mekanik işte Haiku, varsayılan olarak ana model (Sonnet), Opus yalnızca kritik doğrulama, zor tasarım veya iki başarısızlıktan sonra. Yükseltir, baştan yüksek başlamaz.
-- **Kod projelerine uygun:** git worktree izolasyonu (reddedilirse elle yedek yol), eksiksiz ortak arayüz, çakışma dosyalarında tek sahip, derleme/lint/test kapıları, gerçek (mock'suz) entegrasyon testi, doğrulayıcı yalnızca `/tmp` altına yazar.
-- **Dosya tabanlı pano:** `.swarm/<iş>/board.md` ve işçi raporları; özel araca bağlı değildir.
-- **Geri bildirim:** hangi işçinin hangi modelle çalıştığını ve Opus'un nerede kullanıldığını bildirir; kotayı `/usage` ile izleyebilirsiniz.
-
-### Maliyet hakkında dürüst not
-
-Uçtan uca testimizde (küçük bir Python CLI) swarm tek ajandan çok daha fazla token harcadı. Değeri küçük işlerde tasarruf değil, **paralellik ve bağımsız doğrulamadır**. Bu yüzden skill önce uygunluğu raporlar ve kendiliğinden başlamaz.
+- **Çift Kipli Opus Denetimi:**
+  - **Kip A (Ana Oturum Opus):** Opus doğrudan planlar, ortak arayüzleri kilitler, paralel işçilerin modellerini (`sonnet` / `opus`) belirler ve ağır kodlamayı paralel Sonnet worktree işçilerine dağıtır.
+  - **Kip B (Ana Oturum Sonnet):** Ana oturumun önbelleğini (prompt cache) Sonnet'te sabit korur; Level 2–3 (ve kritik Level 1) işlerde **`scout-swarm:swarm-architect`** (`opus`, `effort: high`, salt okunur) alt ajanını deterministik olarak çalıştırıp planı ve model atamalarını doğrulatır (Level 0–1'de açıksa erken tur `/advisor opus` kullanır).
+- **Kesin Plan + Kırılamaz `PreToolUse` Onay Kilidi:** `/scout-swarm` çağrıldığı anda dinamik bağlam enjeksiyonu `.swarm/.plan-lock` kilidini açar. Siz tek `AskUserQuestion` ekranında açıkça onay verene kadar `scripts/plan-gate.mjs` tüm proje dosya düzenlemelerini ve yazar/doğrulayıcı ajan çağrılarını fiziksel olarak (exit code 2) engeller. Normal (swarm dışı) oturumlarda sıfır müdahale yapar.
+- **4 Özel Alt Ajan (`omitClaudeMd: true`):**
+  - `swarm-architect` (`opus`, `high`) — salt okunur mimari denetçi ve dinamik model yönlendirici
+  - `swarm-scout` (`sonnet`, `low`) — salt okunur modül ve coupling keşifçisi
+  - `swarm-writer` (`sonnet`, `medium`, `isolation: worktree`) — izole yazar (kritik modülde/yükseltmede `opus` override)
+  - `swarm-verifier` (`opus`, `high`) — `swarm/<job>/integration` dalında fail-fast test ve E2E denetçisi
+- **Çapraz Platform & Token Hijyeni:** Windows, macOS ve Linux uyumlu Node.js hook betiği (`exec` formu), tek-yazıcılı `board.md`, kota kesici (*circuit breaker*), `.worktreeinclude` ve `.claudeignore` şablonları.
 
 ### Kurulum
 
+#### 1. Yerel Anında Test (kopyalama yapmadan)
+
 ```bash
-git clone https://github.com/halilkrkn/scout-swarm.git
-mkdir -p ~/.claude/skills
-cp -r scout-swarm/scout-swarm ~/.claude/skills/
+claude plugin validate ./plugins/scout-swarm
+claude --plugin-dir ./plugins/scout-swarm
 ```
 
-Ya da proje bazında: `scout-swarm` klasörünü `<proje>/.claude/skills/` içine kopyalayın.
+#### 2. GitHub Marketplace ile Kalıcı Kurulum (kendiniz ve başkaları için)
 
-Sonra Claude Code'da `/scout-swarm` yazın ya da ekip, swarm veya paralel ajan isteyin.
+Dosyaları GitHub reponuza (`halilkrkn/scout-swarm`) push ettikten sonra Claude Code içinde:
 
-### Projeye özel ayar (isteğe bağlı)
+```text
+/plugin marketplace add halilkrkn/scout-swarm
+/plugin install scout-swarm@scout-swarm
+```
 
-`examples/swarm.md` dosyasını `<proje>/.claude/swarm.md` olarak kopyalayıp roller, modeller, kurallar ve doğrulama komutlarını yazın. Bunlar genel kuralların önüne geçer.
+*(Güncelleme için ileride sadece `/plugin marketplace update` ve `/plugin update scout-swarm` yeterlidir.)*
 
-### İsteğe bağlı kullanıcı ayarları
+#### 3. Proje Bazlı İsteğe Bağlı Ayarlar
 
-- `/model opusplan`: Opus planlar, Sonnet uygular.
-- `/advisor opus`: deneysel; büyük işlerde en çok işe yarar.
+`examples/swarm.md` dosyasını `.claude/swarm.md`, `examples/.worktreeinclude` ve `examples/.claudeignore` dosyalarını proje köküne kopyalayın; `.gitignore` içine `.swarm/` ve `.claude/worktrees/` ekleyin.
 
 ### Gereksinimler
 
-Agent aracı olan Claude Code ve git (worktree izolasyonu için). Ek bağımlılık yok.
+Güncel Claude Code (Agent ve plugin desteği), Git (worktree izolasyonu için) ve Node.js (`PreToolUse` plan onay kilidi betiği için).
 
 ## License
 
