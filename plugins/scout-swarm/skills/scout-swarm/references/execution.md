@@ -1,83 +1,76 @@
-# Execution Playbook (Level 1+)
+# Execution playbook (Level 1 and higher)
 
-Read this file only after the user approves the plan at the decision gate.
+Read this only after the user approves the plan at the decision gate.
 
-## 1. Board & Workspace (`.swarm/<short-job>/`)
+## 1. Board and workspace
 
-Use the job folder created during planning (`.swarm/<short-job>/`):
-- `plan.md`: Opus-supervised plan + recorded user approval decision.
-- `board.md`: goal, approved ownership table (`worker | owned | forbidden | model`), locked shared interfaces, verification commands, decisions, and status log.
-- `reports/<worker>.md`: per-worker detailed report.
+Use the job folder created during planning, named `.swarm/<short-job>/`:
+
+- `plan.md`: the supervised plan and the recorded approval.
+- `board.md`: goal, approved ownership table (worker, owned paths, forbidden paths, model), locked shared interfaces, checks, decisions, status log.
+- `reports/<worker>.md`: one detailed report per worker.
 
 Rules:
-- **Single-writer rule:** ONLY the coordinator edits `board.md`. Workers NEVER write or append to `board.md` (prevents parallel write races and cross-platform shell encoding corruption). Workers write exclusively to their own `reports/<worker>.md` using native file tools.
-- **Absolute paths:** always put absolute paths for `board.md`, `plan.md`, and `reports/<worker>.md` in worker briefs, because git worktrees run in a different working directory.
-- **Git hygiene:** never commit `.swarm/` or `.claude/worktrees/`. If either is missing from `.gitignore`, offer to add it (with user approval).
 
-## 2. Ready-Made Setups by Job Type
+- **Single-writer rule:** only the coordinator edits `board.md`. Workers never write to it; each worker writes only its own report file with the normal file tools. This prevents write races.
+- **Absolute paths:** put absolute paths for the board, the plan and the worker's report file in every brief, because an isolated project copy runs from a different folder.
+- **Keep working files out of version control:** the job folder and any isolated project copies must not be committed. If the project's ignore list lacks them, offer to add them and wait for approval.
 
-- **Feature development:** 1 writer per disjoint module -> merge to integration branch -> 1 verifier.
-- **Bug hunt:** 2–3 read-only `swarm-scout` workers test competing hypotheses in parallel -> 1 writer fixes root cause -> 1 verifier checks.
-- **Scan / research:** 1 read-only `swarm-scout` per source/question -> coordinator synthesizes.
-- **Review:** read-only `swarm-scout` (or `swarm-architect` for critical review) audits the same diff from separate angles (correctness, security, performance).
-- **Bulk change:** disjoint file groups, 1 writer per group -> integration merge -> verifier.
-- **Comparative experiments (benchmarks, ML/thesis runs):** 1 worker per experiment, identical input/metric/report schema -> coordinator compares.
+## 2. Ready-made setups by job type
 
-## 3. Spawning Parallel Workers (Plugin Agent Names)
+- **Feature development:** one writer per disjoint module, merge into an integration branch, then one verifier.
+- **Bug hunt:** 2 or 3 read-only scouts test competing hypotheses in parallel, one writer fixes the root cause, one verifier checks.
+- **Scan or research:** one read-only scout per source or question; the coordinator writes the synthesis.
+- **Review:** read-only workers examine the same change from separate angles (correctness, security, performance).
+- **Bulk change:** disjoint file groups, one writer per group, integration merge, verifier.
+- **Comparative experiments (benchmarks, thesis runs):** one worker per experiment with identical input, metric and report layout; the coordinator compares.
 
-Launch independent workers in parallel in a **single message** with `run_in_background: true`. Use meaningful short names (`parser`, `calc`, `ui`, `verifier`), never `agent-1`.
+## 3. Starting workers
 
-When installed as a plugin, agent names are namespaced under `scout-swarm:` (if copied manually into `.claude/agents/`, omit the prefix):
+Start independent workers together in one message, in the background. Give short meaningful names such as `parser`, `calc`, `ui`, `verifier`, never `agent-1`.
 
-- **Plan Auditor (planning phase only, Mode B):** `scout-swarm:swarm-architect` (`model: "opus"`, read-only).
-- **Scouts / Readers:** `scout-swarm:swarm-scout` (`model: "sonnet"`, read-only). Fallback: `Explore` with `model: "sonnet"`.
-- **Writers:** `scout-swarm:swarm-writer` (`model: "sonnet"`, pass `isolation: "worktree"` in git repos).
-  - For parts Opus designated as critical (or on escalation), pass explicit `model: "opus"` when invoking the Agent tool.
-  - Fallback if plugin agents unavailable: `general-purpose` with `isolation: "worktree"` and explicit `model`.
-  - If worktree isolation is unavailable or denied, do not improvise silently—ask the user. With approval, create manual worktrees (`git worktree add -b swarm/<job>/<worker> ../<repo>-wt-<worker>`) and instruct each writer to work strictly inside that path.
-  - In non-git directories, skip worktrees and enforce strict disjoint file ownership.
-- **Verifiers:** `scout-swarm:swarm-verifier` (`model: "opus"`, no source edits). Pass `model: "sonnet"` in Economy mode or for non-critical tasks. Fallback: `general-purpose` with strict no-edit instructions.
+Roles shipped with this plugin (use the plugin prefix `scout-swarm:` in front of the name):
 
-## 4. Brief Template & Report Contract
+- **swarm-architect:** plan reviewer, Opus, read-only, used only in the planning phase.
+- **swarm-scout:** reader and mapper, Sonnet, read-only. If the plugin roles are unavailable, use the session's built-in read-only explorer on Sonnet.
+- **swarm-writer:** implementation worker, Sonnet by default. Request an isolated project copy for every writer in a version-controlled project. For parts the plan marks critical, or on escalation, choose Opus when starting it. If plugin roles are unavailable, use the general-purpose worker with an explicit model.
+- **swarm-verifier:** independent checker, Opus by default (Sonnet in economy mode or for non-critical work). It never edits source files. If plugin roles are unavailable, use a general-purpose worker told not to edit anything.
 
-Workers do not see this conversation. Include everything each worker needs concisely:
-- **Scope:** exact files/folders owned, and explicitly forbidden paths.
-- **Context:** locked shared interfaces from `plan.md`, key project conventions from `CLAUDE.md` relevant to this part, setup command (if dependencies must be installed once), and verification commands.
-- **Paths:** absolute path to `board.md` (read-only reference) and absolute path to `reports/<worker>.md` (write target). Never paste another worker's full report into a brief—pass its file path.
-- **Done criteria:** exact tests/checks that must pass before finishing.
-- **Stuck rule:** do not guess; document the blocker in `reports/<worker>.md` and return `STATUS: [blocked]`.
+If isolated project copies are unavailable or refused, do not improvise silently. Tell the user and ask. With approval, create one extra working copy per writer with the version-control tool and tell each writer to stay strictly inside its own copy. In a folder without version control, skip copies and enforce strictly disjoint file ownership.
 
-Require every worker's final response to start with this strict header:
+## 4. Brief template and report contract
+
+Workers do not see this conversation. Keep each brief short but complete:
+
+- **Scope:** the exact files and folders it owns and the paths it must not touch.
+- **Context:** locked interfaces from the plan, relevant project conventions, how to set up the environment if the user already prepared it, and the checks to run.
+- **Paths:** absolute path of the board (read only) and of the worker's own report file. Never paste another worker's report; give its path.
+- **Done criteria:** the exact checks that must pass.
+- **Stuck rule:** do not guess; write the blocker in your report and return `STATUS: [blocked]`.
+
+Every worker's final reply starts with this header:
 
 ```text
 STATUS: [done] | [blocked]
-BRANCH: <branch-name or n/a>
+BRANCH: <branch name or n/a>
 FILES_CHANGED: <comma-separated paths or none>
-COMMANDS_RUN: <command -> pass/fail>
-SUMMARY: <max 3 lines; key result or exact blocker>
+COMMANDS_RUN: <check -> pass/fail>
+SUMMARY: <at most 3 lines; key result or exact blocker>
 ```
 
-## 5. Coordination Loop & Two-Stage Verification
+## 5. Coordination loop and two-stage verification
 
-As background notifications arrive:
-1. Read the worker's summary header (open `reports/<worker>.md` only if needed) and update `board.md`. Record returned worktree paths and branch names.
-2. **Handle failures with circuit breaker:** max 2 fix rounds per worker, max 1 Opus escalation per part.
-   - Prefer `SendMessage` (if available) to continue with the same worker's context; otherwise spawn a new worker pointing to the prior report path and exact failure cause.
-   - If the circuit breaker trips, stop the loop and present the blocker to the user.
-3. **Integrate before final verification (Level 2–3 code jobs):**
-   - Once all writers finish and pass their local checks, create a temporary integration branch from `base_branch`: `swarm/<job>/integration`.
-   - Merge writer branches in dependency order (interfaces/core first, then dependent modules). Delegate non-trivial merge conflicts to a dedicated `merger` writer.
-4. **Run verifier on the integrated state:**
-   - Launch `scout-swarm:swarm-verifier` against `swarm/<job>/integration` (or the writer's branch at Level 1), pointing to writer report paths.
-   - Verifier never fixes source code. Route `critical` and `major` findings back to the owning writer(s), re-merge into `swarm/<job>/integration`, and re-verify (for trivial 1-line fixes, coordinator may run the test suite directly instead of opening a second verifier).
-5. **Finalize & Cleanup:**
-   - Once green, merge `swarm/<job>/integration` into `base_branch` (never `git push` unless asked).
-   - Clean up temporary worktrees (`git worktree remove`) and delete merged `swarm/<job>/*` branches.
-   - Keep `.swarm/<job>/` for traceability unless the user asks to delete it.
+As completion notices arrive:
 
-## 6. User Feedback & Wrap-Up
+1. Read the summary header (open the report only if needed) and update the board. Record returned copy paths and branch names.
+2. **Handle failures with the circuit breaker:** at most 2 fix rounds per worker and 1 Opus escalation per part. Prefer continuing the same worker so it keeps its context; otherwise start a new one that points at the earlier report and the exact failure. If the breaker trips, stop and show the blocker to the user.
+3. **Integrate before final verification (Level 2 and 3 code jobs):** when all writers pass their own checks, create a temporary integration branch from the base branch, named `swarm/<job>/integration`. Merge writer branches in dependency order, core and interfaces first. Give non-trivial conflicts to a dedicated merge writer.
+4. **Verify the integrated state:** run the verifier against the integration branch (or the writer's branch at Level 1) and point it at the writer reports. The verifier never fixes source. Send critical and major findings back to the owning writer, merge again and re-verify. For a trivial one-line fix the coordinator may run the checks directly instead of starting another verifier.
+5. **Finish and clean up:** when everything is green, merge the integration branch into the base branch. Never publish changes to a remote unless the user asks. Remove temporary project copies and delete merged `swarm/<job>/*` branches. Keep the job folder for traceability unless the user asks to remove it.
 
-- **During:** 1-line progress note per finished worker (name, model, pass/fail, any escalation reason).
-- **Wrap-up:** concise summary covering deliverables, merged branches, checks passed, remaining minor findings, worker count, exact Sonnet/Opus breakdown, and a reminder that quota can be checked via `/usage`.
-- Update `docs/STATUS.md` if the project maintains one.
-- If a reusable project rule or split emerged, offer to add it to `.claude/swarm.md` (ask first).
+## 6. User feedback and wrap-up
+
+- **During:** one line per finished worker (name, model, pass or fail, reason for any escalation).
+- **Wrap-up:** deliverables, merged branches, checks passed, remaining minor findings, worker count, the exact Sonnet and Opus breakdown, and a reminder that the user can check quota with the usage view.
+- Update the project's status file if it keeps one.
+- If a reusable rule or split emerged, offer to add it to `SWARM_NOTES.md` and ask first.

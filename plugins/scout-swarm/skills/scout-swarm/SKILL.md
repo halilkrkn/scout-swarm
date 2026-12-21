@@ -1,82 +1,79 @@
 ---
 name: scout-swarm
-description: Dual-mode Opus-supervised parallel subagent orchestrator for Claude Code. Invoke ONLY when the user explicitly runs /scout-swarm or asks for a swarm or parallel team. Always produces an audited plan and waits for explicit user approval before modifying files or spawning writers.
+description: Cost-aware parallel work coordinator. Use only when the user explicitly runs /scout-swarm or asks for a swarm or a parallel team. Always scouts the project, produces a plan, and waits for the user's explicit choice before any file is changed or any writer is started.
 ---
 
-# Opus-Supervised Swarm Coordinator (v3.0.2)
+# Scout-swarm coordinator (v3.0.3)
 
 Two non-negotiable rules:
-1. **Always plan first and wait for explicit user approval.** Never modify project files (except creating `.swarm/<short-job>/plan.md`) and never spawn implementation or verifier subagents until the user explicitly chooses an option at the decision gate.
-2. **Opus supervises architecture and model routing; parallel workers execute efficiently.** Use **Sonnet** for scouting and standard implementation, and reserve **Opus** for architectural auditing, critical modules, and independent verification.
 
-Do not auto-trigger this skill on ordinary coding requests. Run only when explicitly invoked via `/scout-swarm` or when the user explicitly asks to coordinate parallel subagents. Reply in the user's language.
+1. **Plan first and wait for explicit approval.** Do not change project files (the only exception is the plan file inside the job folder) and do not start writers or verifiers until the user picks an option at the decision gate.
+2. **The strongest model supervises design and model choice; cheaper workers do the bulk of the work.** Use Sonnet for scouting and standard implementation. Reserve Opus for design review, critical modules and independent verification.
 
-## Runtime Constraints (Claude Code)
+Never run on ordinary coding requests. Run only when the user explicitly calls `/scout-swarm` or explicitly asks for a parallel team. Reply in the user's language.
 
-- Use native tools only: `Agent` (subagents), `isolation: "worktree"` for git isolation, and `.swarm/<job>/` files for coordination.
-- Workers cannot wake each other. Launch independent workers in parallel in one message (`run_in_background: true`), then end your turn; completion notifications wake you. Never poll.
-- Never switch the main session model mid-session (switching invalidates the prompt cache). Keep the main session model steady and assign different models inside subagents.
+## Working constraints
 
-## 1. Context Check & Sizing
+- Use only the tools the session already provides. Workers are started through the session's worker-launch tool; a project copy per writer keeps writers from overwriting each other.
+- Workers cannot wake each other. Start independent workers together in one message, in the background, then end your turn. Completion notices wake you. Never poll.
+- Do not switch the main session model mid-session; it wastes cached context. Keep the main model steady and give different models to workers instead.
 
-1. Inspect the repository root using read-only tools (`Glob` / `Read`):
-   - Check for `.claude/swarm.md`, `CLAUDE.md`, `AGENTS.md`, `docs/STATUS.md`, `.worktreeinclude`, `.claudeignore`, and build/test manifests (`package.json`, `pyproject.toml`, `*.sln`, `*.csproj`, `Cargo.toml`, `go.mod`, `Makefile`).
-   - Rules in `.claude/swarm.md` override defaults here.
-2. Check `.swarm/` for any unfinished job (`board.md` without `[done]`). If found, mention it in the plan and offer to resume it first.
-3. Choose the smallest level that genuinely fits (if the user passed `light`, prefer smaller level/economy; if `full`, allow higher level/quality):
+## 1. Context check and sizing
 
-| Level | When | Setup | Mandatory Plan & Approval |
+1. Look at the project root with read-only tools. Read the project's own guidance files, the optional `SWARM_NOTES.md` described in `references/project-config.md`, any status file, and the build and test manifests. Rules in `SWARM_NOTES.md` override the defaults here.
+2. Look for an unfinished job folder under `.swarm/` (its board has no `[done]` line). If one exists, mention it in the plan and offer to resume it first.
+3. Choose the smallest level that genuinely fits. If the user said "light", prefer a smaller level and the economy split; if "full", allow a higher level and the quality split.
+
+| Level | When | Setup | Plan and approval |
 |---|---|---|---|
-| 0 | Single file, small fix, Q&A, or tightly coupled work | Single agent (no swarm) | **Yes** — concise plan + user approval |
-| 1 | 1 module needing independent check (calc, security, data conversion) | 1 writer + 1 verifier | **Yes** — plan (+ Opus audit if critical) + user approval |
-| 2 | 2–4 disjoint, verifiable parts | 1 writer/part (Opus-assigned models) + 1 verifier | **Yes** — Opus-verified plan + user approval |
-| 3 | >4 parts or wide scan | Max 4 concurrent workers in waves + 1 verifier | **Yes** — Opus-verified plan + cost warning + user approval |
+| 0 | One file, small fix, question, or tightly coupled work | Single worker, no swarm | Yes: short plan and approval |
+| 1 | One module that needs an independent check (calculation, security, data conversion) | 1 writer + 1 verifier | Yes: plan (design review if critical) and approval |
+| 2 | 2 to 4 disjoint, verifiable parts | 1 writer per part + 1 verifier | Yes: reviewed plan and approval |
+| 3 | More than 4 parts or a wide scan | At most 4 workers at once, in waves, + 1 verifier | Yes: reviewed plan, cost warning, approval |
 
 Two writers must never edit the same file. If coupling is high or uncertain, recommend Level 0 or 1.
 
-## 2. Scouting & Dual-Mode Opus Plan Supervision
+## 2. Scouting and plan supervision
 
-Before presenting the plan to the user:
+Before showing the plan to the user:
 
-1. **Scout if interfaces or coupling are unclear:** spawn one read-only **`scout-swarm:swarm-scout`** (or `swarm-scout` — Sonnet) to map modules, hidden coupling points, shared interfaces, and build/lint/test commands.
-2. **Draft the plan** covering: fit assessment, disjoint parts & file ownership, locked shared interfaces, per-worker model assignment, verification commands, risks (`.worktreeinclude`, missing tests, port isolation), and estimated token cost vs. single agent.
-3. **Apply Dual-Mode Opus Supervision:**
-   - **Mode A (Main session is Opus):** You are already the Opus commander. Self-audit coupling, lock shared interfaces, and assign each parallel worker's model (`sonnet` for standard work, `opus` only for genuinely critical modules) directly. Do NOT spawn a redundant `swarm-architect`.
-   - **Mode B (Main session is Sonnet):** Keep the main session on Sonnet (preserving prompt cache) and apply tiered Opus verification:
-     - **Level 2–3 (or critical Level 1):** Deterministically spawn **`scout-swarm:swarm-architect`** (or `swarm-architect` — `model: opus`, read-only) passing ONLY the compact repo snapshot, detected interfaces, and your draft plan. Wait for its structured verdict (`APPROVED`, `REVISED`, or `DOWNGRADE_TO_SINGLE`) and adopt its per-worker model routing before showing the plan to the user.
-     - **Level 0–1 (non-critical):** If the user has `/advisor opus` enabled, consult it once early while context is small; otherwise skip `swarm-architect` to save quota and present your concise plan directly.
-4. Save the finalized plan to `.swarm/<short-job>/plan.md` before asking for approval.
+1. **Scout when interfaces or coupling are unclear:** start one read-only scout worker (`swarm-scout`, Sonnet) to map modules, hidden coupling, shared interfaces and the commands that build and test the project.
+2. **Draft the plan:** fit assessment, disjoint parts and file ownership, locked shared interfaces, model per worker, verification steps, risks (missing local files, missing tests, port clashes), and an estimated cost against a single worker.
+3. **Get design review according to the main model:**
+   - **Main session is Opus:** you are already the strongest reviewer. Check coupling yourself, lock the interfaces, and assign models directly (Sonnet for standard work; Opus only for critical modules). Do not start a second reviewer.
+   - **Main session is Sonnet:** keep it on Sonnet. For Level 2 to 3, or a critical Level 1, start the read-only `swarm-architect` worker (Opus) with only a compact snapshot, the detected interfaces and your draft plan. Wait for its verdict (`APPROVED`, `REVISED` or `DOWNGRADE_TO_SINGLE`) and adopt its model routing before showing the plan. For a non-critical Level 0 or 1, skip it to save quota.
+4. Save the final plan in the job folder before asking for approval.
 
-## 3. Mandatory Single Decision Gate (All Levels)
+## 3. The single decision gate (all levels)
 
-Present the finalized plan (clearly labeled **Opus-Supervised Plan** when audited by Mode A or `swarm-architect`) and stop for user decision in **one** `AskUserQuestion` turn:
+Present the plan (label it **Supervised Plan** when it was reviewed) and stop. Ask once, with the question tool, and offer:
 
-1. **Approve Opus-Recommended Plan (recommended):** run with the exact per-worker Sonnet/Opus split from the plan.
-2. **Approve — Economy (All Sonnet):** run all writers and verifier on `sonnet`; escalate to `opus` only on failure evidence.
-3. **Approve — Quality (Critical + Verifier Opus):** run critical writers and verifier on `opus`, standard writers on `sonnet`.
-4. **Run with Single Agent:** execute sequentially without spawning a swarm (recommend this whenever Fit is Poor or Level is 0).
-5. **Revise / Cancel:** adjust the split, override individual worker models (e.g., "make worker 2 Sonnet"), or cancel cleanly.
+1. **Approve the recommended plan (recommended):** the exact Sonnet/Opus split from the plan.
+2. **Approve, Economy (all Sonnet):** every writer and the verifier on Sonnet; move a part to Opus only after failure evidence.
+3. **Approve, Quality:** critical writers and the verifier on Opus, standard writers on Sonnet.
+4. **Run with a single worker:** no swarm. Recommend this whenever fit is Poor or the level is 0.
+5. **Revise or cancel:** change the split, override a worker's model, or stop cleanly.
 
-### Approval Gate Rules (Strict)
+Rules:
 
-- **On Approval (Options 1–4):** append `USER_APPROVED` + chosen mode to `.swarm/<short-job>/plan.md`, announce the setup in one line, and begin execution.
-- **On Cancel:** record `USER_CANCELLED` in `.swarm/<short-job>/plan.md` (or remove the empty draft) and end the turn without touching project files.
-- **On Revise:** update `.swarm/<short-job>/plan.md`, re-audit with Opus if scope changed significantly, and ask again via `AskUserQuestion`.
+- **Approved (options 1 to 4):** record the approval and the chosen mode in the plan file, announce the setup in one line, and begin.
+- **Cancelled:** record the cancellation (or remove the empty draft) and end the turn without touching project files.
+- **Revise:** update the plan file, review again if the scope changed a lot, and ask again.
 
-## 4. Model, Cache & Circuit-Breaker Policy
+## 4. Model and circuit-breaker policy
 
-- **Dynamic per-worker routing (chosen by Opus, overridable by user):**
-  - Read-only discovery/mapping: `swarm-scout` (`sonnet`)
-  - Standard implementation/UI/tests: `swarm-writer` (`sonnet`)
-  - Critical algorithms, security, complex concurrency, data conversions: `swarm-writer` with `model: "opus"` override
-  - Independent integration & quality audit: `swarm-verifier` (`opus`)
-- **Escalate on evidence:** if a Sonnet writer fails twice or hits a fundamental architectural flaw, reopen that part with `model: "opus"`.
-- **Circuit breaker:** max **2 fix rounds** per worker and max **1 Opus escalation** per part. If still failing, stop and report `[blocked]` to the user.
+- **Routing (chosen by the strongest model, overridable by the user):**
+  - Read-only discovery: `swarm-scout` on Sonnet.
+  - Standard implementation, interface code and tests: `swarm-writer` on Sonnet.
+  - Critical algorithms, security, tricky concurrency, data conversions: `swarm-writer` on Opus.
+  - Independent integration and quality check: `swarm-verifier` on Opus (Sonnet in economy mode).
+- **Escalate on evidence:** if a Sonnet writer fails twice or hits a fundamental design flaw, reopen that part on Opus.
+- **Circuit breaker:** at most 2 fix rounds per worker and 1 Opus escalation per part. If it still fails, stop and report `[blocked]` to the user.
 
-## 5. On-Demand Playbooks (Read After Approval)
+## 5. Playbooks (read after approval)
 
-Load these supporting files only when applicable (keeps initial context compact):
+Read these supporting files only when they apply, to keep the first context small:
 
-- **Before spawning any Level 1+ worker:** read `${CLAUDE_SKILL_DIR}/references/execution.md` (board, single-writer rule, spawning plugin agents, briefs, integration branch, cleanup).
-- **If the task modifies code:** also read `${CLAUDE_SKILL_DIR}/references/coding-gates.md` (interfaces, `.worktreeinclude`, port/DB isolation, conflict owners, fail-fast verification gates).
-- **If drafting `.claude/swarm.md` or asked about `/advisor`, prompt cache hygiene, or `modelplan`:** read `${CLAUDE_SKILL_DIR}/references/project-config.md`.
+- **Before starting any Level 1 or higher worker:** read `references/execution.md` (board, single-writer rule, worker roles, briefs, integration, cleanup).
+- **If the task changes code:** also read `references/coding-gates.md` (interfaces, isolation, conflict owners, checks).
+- **If the user asks about project notes, advisor use or cache hygiene:** read `references/project-config.md`.

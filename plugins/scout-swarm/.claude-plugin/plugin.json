@@ -1,8 +1,7 @@
 {
-  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "scout-swarm",
-  "version": "3.0.2",
-  "description": "Dual-mode Opus-supervised parallel subagent coordinator for Claude Code with mandatory plan generation, user approval gate, and two-stage integration verification.",
+  "version": "3.0.3",
+  "description": "Cost-aware parallel work coordinator for Claude Code. Scouts the project, writes a plan, and waits for the user's explicit choice before changing files. Uses independent verification.",
   "icon": "./.claude-plugin/icon.png",
   "author": {
     "name": "halilkrkn"
@@ -11,13 +10,10 @@
   "repository": "https://github.com/halilkrkn/scout-swarm",
   "license": "MIT",
   "keywords": [
-    "claude-code",
     "swarm",
-    "subagents",
-    "opus",
-    "sonnet",
-    "worktree",
     "parallel",
-    "orchestrator"
+    "orchestrator",
+    "verification",
+    "cost-aware"
   ]
 }
