@@ -3,7 +3,7 @@ name: scout-swarm
 description: Cost-aware parallel work coordinator. Use only when the user explicitly runs /scout-swarm or asks for a swarm or a parallel team. Always scouts the project, produces a plan, and waits for the user's explicit choice before any file is changed or any writer is started.
 ---
 
-# Scout-swarm coordinator (v3.0.3)
+# Scout-swarm coordinator (v3.0.4)
 
 Two non-negotiable rules:
 
@@ -76,4 +76,4 @@ Read these supporting files only when they apply, to keep the first context smal
 
 - **Before starting any Level 1 or higher worker:** read `references/execution.md` (board, single-writer rule, worker roles, briefs, integration, cleanup).
 - **If the task changes code:** also read `references/coding-gates.md` (interfaces, isolation, conflict owners, checks).
-- **If the user asks about project notes, advisor use or cache hygiene:** read `references/project-config.md`.
+- **If the user asks about project notes or cache hygiene:** read `references/project-config.md`.

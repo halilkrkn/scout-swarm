@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "scout-swarm",
-      "version": "3.0.3",
+      "version": "3.0.4",
       "description": "Scouts the project, writes a plan, waits for the user's explicit choice, then coordinates parallel workers with independent verification.",
       "source": "./plugins/scout-swarm"
     }
