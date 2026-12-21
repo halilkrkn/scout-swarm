@@ -3,7 +3,7 @@ name: scout-swarm
 description: Cost-aware parallel work coordinator. Use only when the user explicitly runs /scout-swarm or asks for a swarm or a parallel team. Always scouts the project, produces a plan, and waits for the user's explicit choice before any file is changed or any writer is started.
 ---
 
-# Scout-swarm coordinator (v3.0.4)
+# Scout-swarm coordinator (v3.0.5)
 
 Two non-negotiable rules:
 
