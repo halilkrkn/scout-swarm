@@ -1,14 +1,14 @@
 {
   "name": "scout-swarm",
-  "description": "Cost-aware parallel work coordinator with mandatory plan approval and independent verification.",
+  "description": "Cost-aware parallel work coordinator with project preflight, mandatory plan approval and independent verification.",
   "owner": {
     "name": "halilkrkn"
   },
   "plugins": [
     {
       "name": "scout-swarm",
-      "version": "3.0.5",
-      "description": "Scouts the project, writes a plan, waits for the user's explicit choice, then coordinates parallel workers with independent verification.",
+      "version": "3.1.0",
+      "description": "Checks the project, scores parallel fit, waits for your choice, then coordinates isolated workers with independent verification.",
       "source": "./plugins/scout-swarm"
     }
   ]

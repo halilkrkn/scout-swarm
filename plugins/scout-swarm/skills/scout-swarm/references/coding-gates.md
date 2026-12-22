@@ -1,31 +1,33 @@
-# Coding project gates
+# Coding gates
 
-Skip this file for non-code work (research, writing, data analysis); use an output checklist as the done criterion instead.
+For jobs that change code. For research or writing, use an output checklist instead.
 
-## 1. Checks and parallel safety
+## 1. Wave 0: contract freeze
 
-- Read the project's own files to learn how it is built and tested. Checks listed in `SWARM_NOTES.md` come first. Record them on the board and in every brief.
-- A separate project copy holds only what version control tracks. If the tests need anything else, say so in the plan and ask the user how to provide it.
-- If something needed to run the checks is missing, stop and tell the user. Do not add it yourself.
-- Writers that test at the same time must not share any temporary data or running service. Give each its own temporary location.
+Before any project copy is created:
 
-## 2. Interfaces first
+- Fix every shared type, function signature, data format and error shape on the board.
+- If parts must import them, save small stubs first (about 50 lines at most; larger ones go to a single writer) on the job's integration branch. That commit is the workers' BASE.
+- Assign one owner to each shared file (manifests, central lists, generated code) and to each conflict hotspot from the preflight.
+- Keep strongly co-changing modules with the same writer.
 
-- Before parallel writers start, fix every shared type, function signature, data format and helper on the board, or save a skeleton first.
-- After approval the coordinator may write a small skeleton (about 50 lines at most); a larger one goes to a single writer.
-- If a shared interface changes mid-run, pause the affected writers and send them the new version.
+A frozen interface that must change mid-run pauses the affected writers until they have the new version.
 
-## 3. One owner for shared files
+## 2. Quiet checks
 
-Files that several parts depend on, such as project manifests, central lists and generated code, have one owner. Other workers describe the changes they need in their own report.
+Use the project's own checks; those in `SWARM_NOTES.md` come first; otherwise find them in the manifests of the ecosystems the preflight named. Order, cheapest first, stop at the first failure: build, style and types, tests of changed modules, full suite. Use quiet output modes and keep failing logs to the last 40 lines.
 
-## 4. Check order
+A project copy holds only tracked files. If checks need something else, ask the user; do not fetch or add it yourself. Writers testing at the same time use separate temporary locations and ports.
 
-Run the cheapest checks first and stop at the first failure: build, style and type checks, tests for changed modules, then the full test suite. At least one test must run the merged parts together for real, without stand-ins.
+## 3. Two-stage verification
 
-## 5. Quality rules
+**Stage 1, mechanical, no extra agent:** run build, lint and quiet tests on the integrated state, and compare the list of changed file names against the ownership table. Red with a clear cause goes straight back to the owning writer.
 
-- Writers never weaken or skip tests to make them pass; a needed test change is explained in the report, and the verifier reads it.
-- Critical calculations are checked against known input and output examples. Tolerances and parameters are not written directly into the code.
-- The verifier leaves the project unchanged and writes only its own report and temporary scratch files.
-- Findings are labelled critical, major or minor. Fix the first two before merging and report the minor ones to the user.
+**Stage 2, `scout-swarm:swarm-verifier`:** only when Stage 1 is green, or a failure has no clear cause. Run it inside the integration copy and give it that path, the base commit, the plan path, the report paths and the Stage 1 result. The coordinator does not repeat its review.
+
+## 4. Quality rules
+
+- Never weaken, skip or mock away a test to make it pass; explain any needed test change.
+- Check critical calculations against known input and output examples.
+- At least one test runs the merged parts together for real.
+- Fix critical and major findings before merging; report minor ones.

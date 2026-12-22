@@ -1,55 +1,219 @@
-# scout-swarm
+![Scout Swarm icon](./assets/icon-96.png)
 
-A cost-aware coordinator for parallel work in Claude Code, built for coding projects but usable for any project.
+# Scout Swarm
+
+![Claude Code Plugin](https://img.shields.io/badge/Claude%20Code-Plugin-d97757) ![Version v3.1.0](https://img.shields.io/badge/version-v3.1.0-blue) ![License MIT](https://img.shields.io/badge/license-MIT-green) ![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen)
 
 [English](#english) · [Türkçe](#türkçe)
 
 ## English
 
-**Idea:** a swarm is not always better. scout-swarm first scouts your project, writes a plan, tells you whether parallel work is worth it, and waits for **your** choice before changing anything.
+A swarm is not always better. Scout Swarm checks your project first, scores how well the work splits, shows a plan with its relative cost, and waits for **your** choice before changing anything.
 
-### What it does
+### What you see before anything changes
 
-- **Scouts first:** a read-only worker maps modules, coupling and how the project is built and tested.
-- **Plan and decision gate:** fit (Good, Partial, Poor), file ownership, locked interfaces, model per worker, rough cost against a single worker. You choose: recommended plan, economy, quality, single worker, or revise and cancel.
-- **Right-sized levels 0 to 3:** no team for small or tightly coupled jobs; writers plus an independent verifier for disjoint parts.
-- **Model policy:** Sonnet for scouting and standard work; Opus for design review, critical modules and independent verification. It escalates on evidence and stops after two failed fix rounds.
-- **Coding aware:** isolated project copy per writer, complete shared interfaces, one owner for conflict files, fail-fast checks, a real end-to-end test, and a verifier that never edits source.
-- **Plain-file board:** working notes live in a job folder, so nothing depends on special tools.
+Illustrative preview, not output from a real project:
+
+```text
+> /scout-swarm add CSV export to the api, ui and report modules
+
+Preflight   branch main · dirty_files 0 · unpushed_commits 1
+            hotspot src/routes.ts · co-change api/ <-> report/ (55%)
+
+Supervised Plan
+  Parallel Fit Score  74/100   disjoint 28/40 · verifiable 26/30 · scope 20/30
+  Level 2             api + report -> one writer (co-change) · ui -> one writer
+  Wave 0              freeze the ExportRow type and the export signature
+  Relative cost       about 4 to 5x one Sonnet worker (rough estimate)
+
+Decision Gate
+  1) Recommended split   Sonnet writers, Opus verifier      <- recommended
+  2) Economy             all Sonnet
+  3) Quality             Opus on critical parts
+  4) Single worker       no swarm
+  5) Revise or cancel    cancel = zero changes
+```
+
+### Try it safely in 60 seconds
+
+These three start without changing your project:
+
+1. `/scout-swarm plan <task>`: see the score, plan and cost. Nothing is written.
+2. `/scout-swarm review`: three read-only reviewers look at your current change.
+3. `/scout-swarm init`: get a `SWARM_NOTES.md` draft. It is saved only if you approve.
+
+### Commands
+
+| Command | What it does | Changes files? |
+|---|---|---|
+| `/scout-swarm <task>` | preflight, score, plan, decision gate | only after you choose |
+| `/scout-swarm plan <task>` | dry run | no |
+| `/scout-swarm review` | 3 parallel reviews: correctness, security and data, tests and performance | no |
+| `/scout-swarm hunt <bug>` | tests competing hypotheses in parallel | no |
+| `/scout-swarm init` | drafts project notes | only after approval |
+| `/scout-swarm resume` | continues an unfinished job, skipping finished workers | only after approval |
+| `/scout-swarm clean` | removes job copies and merged branches | only after approval |
+| `/scout-swarm rollback <job>` | reverts a job's merge with a new commit | only after approval |
+
+### How it works
+
+1. **Preflight** with a small script: git state, project notes, unfinished jobs, detected ecosystems, conflict hotspots and co-change pairs.
+2. **Parallel Fit Score** (0 to 100): disjointness, verifiability and scope value. Small or tightly coupled work stays with one agent.
+3. **Decision gate.** Nothing is written before you choose.
+4. **Wave 0 contract freeze**, then one isolated copy per writer.
+5. **Two-stage verification:** cheap mechanical checks first, then an independent verifier that reads diffs and checks test integrity.
+
+### Token design
+
+- The preflight is a script, so project mapping costs a short report instead of a long exploration.
+- `SKILL.md` stays small; detailed references are loaded only when a step needs them.
+- Agents have fixed models, effort and tool limits: low-effort Sonnet scouts, Sonnet writers, Opus for review and verification.
+- Briefs and reports have length limits, and check output is cut to its last lines.
+- Failures stop early: at most 2 fix rounds and 1 Opus escalation per part.
 
 ### Honest note on cost
 
-In a small end-to-end test, a swarm used far more usage than a single agent. Its value is parallelism and independent verification, not savings on small tasks. That is why the plan states fit and cost first, and why it never starts on its own.
+In a small end-to-end test with an earlier version, a swarm used far more usage than a single agent. Its value is parallelism and independent verification, not savings on small tasks. Plans use a rough planning scale, not prices or a measurement: Opus ≈ 2 to 3x a Sonnet worker, thinking included.
 
-### Getting started
+### Install
 
 In Claude Code, open the plugin manager, add the marketplace `halilkrkn/scout-swarm`, then enable the `scout-swarm` plugin. Run it with `/scout-swarm` or ask for a swarm or a parallel team.
 
-Optional: copy `examples/SWARM_NOTES.md` to your project root as `SWARM_NOTES.md` to define roles, models, rules and checks. The plugin only reads this file.
+You need Git for isolated copies and Python 3 for the preflight. Without Python, the same facts are gathered with read-only tools.
+
+Optional: copy `examples/SWARM_NOTES.md` to your project root as `SWARM_NOTES.md`, or run `/scout-swarm init`.
+
+### Repository layout
+
+```text
+scout-swarm/
+├── .claude-plugin/marketplace.json
+├── assets/                      README image
+├── plugins/scout-swarm/
+│   ├── .claude-plugin/          plugin manifest and icon
+│   ├── agents/                  architect, scout, writer, verifier
+│   └── skills/scout-swarm/
+│       ├── SKILL.md
+│       ├── references/          modes, execution, coding gates, project notes
+│       └── scripts/preflight.py
+├── evals/scenarios.md
+├── examples/SWARM_NOTES.md
+├── CHANGELOG.md
+└── LICENSE
+```
+
+## Local Side Effects, Security & Data Policy
+
+**Network and dependencies**
+
+- The plugin ships no hooks, servers or external packages, and its script makes no network calls. It uses only the Python standard library.
+- Your prompts and code are processed by Claude Code as usual. The plugin sends nothing anywhere else.
+- Claude Code itself may refresh the remote default branch when it creates an isolated copy. Your project's own build and tests, run after approval, may use the network or have other effects.
+
+**The preflight script**
+
+- `preflight.py` only reads: it lists files, reads small parts of job notes, and runs read-only git queries. It writes nothing to disk.
+- It prints file and folder names, branch name and commit statistics into your session.
+
+**What can change, and only after you choose**
+
+- A `.swarm/` folder in your project with the plan, board and reports.
+- Isolated project copies and local `swarm/*` branches with commits.
+- A merge commit into your current branch when the verified job is finished.
+- `SWARM_NOTES.md`, only after a separate approval.
+
+**What never happens on its own**
+
+- No publishing to a remote without your request.
+- No history rewrite. Rollback adds a revert commit.
+- No swarm on ordinary coding requests.
+
+These are instructions to an AI model, not a sandbox. Keep your normal permission prompts on and review changes before you share them.
 
 ## Türkçe
 
-**Fikir:** swarm her zaman daha iyi değildir. scout-swarm önce projenizi keşfeder, plan yazar, paralel çalışmanın işe yarayıp yaramayacağını söyler ve bir şeyi değiştirmeden önce **sizin** seçiminizi bekler.
+Swarm her zaman daha iyi değildir. Scout Swarm önce projenizi kontrol eder, işin ne kadar bölünebildiğini puanlar, göreceli maliyetiyle bir plan gösterir ve bir şeyi değiştirmeden önce **sizin** seçiminizi bekler.
 
-### Ne yapar
+### Değişiklikten önce ne görürsünüz
 
-- **Önce keşif:** salt okunur bir işçi modülleri, bağımlılıkları ve projenin nasıl derlenip test edildiğini çıkarır.
-- **Plan ve karar kapısı:** uygunluk (Uygun, Kısmen, Uygun değil), dosya sahipliği, sabitlenmiş arayüzler, işçi başına model, tek işçiye göre kaba maliyet. Siz seçersiniz: önerilen plan, ekonomik, kalite, tek işçi ya da düzelt veya iptal et.
-- **0 ile 3 arası seviyeler:** küçük veya sıkı bağlı işte ekip kurmaz; ayrık parçalarda yazarlar ve bağımsız doğrulayıcı kullanır.
-- **Model politikası:** keşif ve standart işte Sonnet; tasarım incelemesi, kritik modül ve bağımsız doğrulamada Opus. Kanıtla yükseltir, iki başarısız düzeltme turundan sonra durur.
-- **Kod projelerine uygun:** yazar başına ayrı proje kopyası, eksiksiz ortak arayüz, çakışma dosyalarında tek sahip, hızlı başarısız olan kontroller, gerçek uçtan uca test ve kaynağı hiç değiştirmeyen doğrulayıcı.
-- **Düz dosya panosu:** çalışma notları bir iş klasöründe durur, özel araca bağlı değildir.
+Temsili önizlemedir, gerçek bir projenin çıktısı değildir:
+
+```text
+> /scout-swarm api, ui ve report modüllerine CSV dışa aktarma ekle
+
+Ön keşif    dal main · dirty_files 0 · unpushed_commits 1
+            hotspot src/routes.ts · birlikte değişim api/ <-> report/ (%55)
+
+Denetlenmiş Plan
+  Paralellik Skoru  74/100   ayrıklık 28/40 · doğrulanabilirlik 26/30 · kapsam 20/30
+  Seviye 2          api + report -> tek yazar (birlikte değişiyor) · ui -> tek yazar
+  Wave 0            ExportRow tipi ve dışa aktarma imzası kilitlenir
+  Göreceli maliyet  bir Sonnet işçinin yaklaşık 4 ila 5 katı (kaba tahmin)
+
+Karar Kapısı
+  1) Önerilen dağılım    Sonnet yazarlar, Opus doğrulayıcı   <- önerilen
+  2) Ekonomik            hepsi Sonnet
+  3) Kalite              kritik parçalarda Opus
+  4) Tek işçi            swarm yok
+  5) Düzelt veya iptal   iptal = sıfır değişiklik
+```
+
+### 60 saniyede güvenle deneyin
+
+Bu üçü projenizi değiştirmeden başlar:
+
+1. `/scout-swarm plan <görev>`: puanı, planı ve maliyeti görün. Hiçbir şey yazılmaz.
+2. `/scout-swarm review`: üç salt okunur inceleyici mevcut değişikliğinize bakar.
+3. `/scout-swarm init`: `SWARM_NOTES.md` taslağı alın. Yalnızca onaylarsanız kaydedilir.
+
+### Komutlar
+
+| Komut | Ne yapar | Dosya değiştirir mi? |
+|---|---|---|
+| `/scout-swarm <görev>` | ön keşif, puan, plan, karar kapısı | yalnızca seçiminizden sonra |
+| `/scout-swarm plan <görev>` | deneme çalıştırması | hayır |
+| `/scout-swarm review` | 3 paralel inceleme: doğruluk, güvenlik ve veri, test ve performans | hayır |
+| `/scout-swarm hunt <hata>` | rakip hipotezleri paralel sınar | hayır |
+| `/scout-swarm init` | proje notu taslağı çıkarır | yalnızca onayla |
+| `/scout-swarm resume` | yarım işi, biten işçileri atlayarak sürdürür | yalnızca onayla |
+| `/scout-swarm clean` | iş kopyalarını ve birleşmiş dalları temizler | yalnızca onayla |
+| `/scout-swarm rollback <iş>` | işin birleştirmesini yeni bir commit ile geri alır | yalnızca onayla |
+
+### Nasıl çalışır
+
+1. Küçük bir betikle **ön keşif:** git durumu, proje notu, yarım işler, algılanan ekosistemler, çakışma noktaları ve birlikte değişen modüller.
+2. **Paralellik Skoru** (0–100): ayrıklık, doğrulanabilirlik ve kapsam değeri. Küçük veya sıkı bağlı iş tek ajanda kalır.
+3. **Karar kapısı.** Siz seçmeden hiçbir şey yazılmaz.
+4. **Wave 0 sözleşme dondurma**, sonra her yazara ayrı proje kopyası.
+5. **İki aşamalı doğrulama:** önce ucuz mekanik kontroller, sonra diff okuyan ve test bütünlüğünü denetleyen bağımsız doğrulayıcı.
+
+### Token tasarımı
+
+- Ön keşif bir betiktir; proje haritası uzun bir araştırma yerine kısa bir rapora mal olur.
+- `SKILL.md` kısadır; ayrıntılar yalnızca gerektiğinde yüklenir.
+- Ajanların modeli, eforu ve araçları sabittir.
+- Brif ve raporların uzunluğu sınırlıdır; kontrol çıktıları son satırlara kırpılır.
+- Parça başına en fazla 2 düzeltme turu ve 1 Opus yükseltmesi yapılır.
 
 ### Maliyet hakkında dürüst not
 
-Küçük bir uçtan uca testte swarm tek ajandan çok daha fazla kullanım harcadı. Değeri paralellik ve bağımsız doğrulamadır, küçük işlerde tasarruf değildir. Bu yüzden plan önce uygunluğu ve maliyeti söyler ve skill kendiliğinden başlamaz.
+Önceki bir sürümle yapılan küçük uçtan uca testte swarm tek ajandan çok daha fazla kullanım harcadı. Değeri paralellik ve bağımsız doğrulamadır. Planlar kaba bir planlama ölçeği kullanır; fiyat veya ölçüm değildir: Opus ≈ Sonnet işçinin 2 ila 3 katı (thinking dahil).
 
-### Başlangıç
+### Kurulum
 
 Claude Code'da eklenti yöneticisini açın, `halilkrkn/scout-swarm` marketini ekleyin ve `scout-swarm` eklentisini etkinleştirin. `/scout-swarm` ile ya da swarm veya paralel ekip isteyerek çalıştırın.
 
-İsteğe bağlı: `examples/SWARM_NOTES.md` dosyasını proje köküne `SWARM_NOTES.md` adıyla kopyalayıp roller, modeller, kurallar ve kontrolleri yazın. Eklenti bu dosyayı yalnızca okur.
+Yalıtılmış kopyalar için Git, ön keşif için Python 3 gerekir. Python yoksa aynı bilgiler salt okunur araçlarla toplanır. İsterseniz `examples/SWARM_NOTES.md` dosyasını proje köküne `SWARM_NOTES.md` adıyla kopyalayın ya da `/scout-swarm init` çalıştırın. Depo yapısı [yukarıda](#repository-layout) gösterilmiştir.
+
+### Yerel yan etkiler, güvenlik ve veri politikası
+
+- Eklentide hook, sunucu veya harici paket yoktur; betik hiçbir ağ çağrısı yapmaz.
+- İstemleriniz ve kodunuz her zamanki gibi Claude Code tarafından işlenir; eklenti başka bir yere veri göndermez. Claude Code yalıtılmış kopya açarken uzak ana dalı tazeleyebilir; onaydan sonra çalışan kendi build ve testleriniz ağ kullanabilir.
+- `preflight.py` salt okunurdur: dosyaları listeler, iş notlarının küçük bir bölümünü okur, salt okunur git sorguları çalıştırır, diske yazmaz.
+- Yalnızca seçiminizden sonra: `.swarm/` klasörü (plan, pano, raporlar), yalıtılmış kopyalar, yerel `swarm/*` dalları ve commit'leri, iş bitince mevcut dalınıza bir birleştirme commit'i oluşur. `SWARM_NOTES.md` ayrı onayla yazılır.
+- İstemediğiniz sürece uzak depoya yayınlama yapılmaz; geçmiş yeniden yazılmaz.
+- Bunlar bir yapay zekâ modeline verilen yönergelerdir, korumalı alan değildir. İzin sorularını açık tutun ve değişiklikleri paylaşmadan önce gözden geçirin.
 
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE).

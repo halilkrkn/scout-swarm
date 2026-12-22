@@ -1,7 +1,6 @@
 # Swarm notes
 
-Copy this file to the root of your project as `SWARM_NOTES.md` and adapt it.
-Rules here override the generic rules of scout-swarm.
+Copy this file to the root of your project as `SWARM_NOTES.md` and adapt it, or run `/scout-swarm init` to get a draft from your own project. Rules here override the generic rules of scout-swarm.
 
 ## Base branch
 - main
@@ -13,6 +12,7 @@ Rules here override the generic rules of scout-swarm.
 - shared files (manifests, lock files, route registration): merge writer only
 
 ## Models
+- scout: sonnet   # use haiku for cheaper mapping
 - calc: opus
 - verifier: opus
 - others: sonnet
@@ -22,7 +22,9 @@ Rules here override the generic rules of scout-swarm.
 - Never weaken tests to make them pass.
 - The verifier writes scratch files only inside the system temporary folder.
 
-## Checks
-- the project's build command
-- the project's lint command
-- the project's test command
+## Checks (keep only your stack; quiet output, last 40 lines)
+- Python: `pytest -q`
+- Node/TS: `vitest run --reporter=dot`
+- .NET: `dotnet test --verbosity minimal`
+- Rust: `cargo test -q`
+- Go: `go test ./...`

@@ -1,76 +1,66 @@
-# Execution playbook (Level 1 and higher)
+# Execution playbook (Level 1 and higher, after approval)
 
-Read this only after the user approves the plan at the decision gate.
+## 1. Board and job folder
 
-## 1. Board and workspace
+Create `.swarm/<short-job>/`:
 
-Use the job folder created during planning, named `.swarm/<short-job>/`:
+- `plan.md`: the approved plan, chosen option and approval.
+- `board.md`: goal, base commit, worker table, frozen interfaces, decisions, and a final status line.
+- `reports/<worker>.md`: collected worker reports.
 
-- `plan.md`: the supervised plan and the recorded approval.
-- `board.md`: goal, approved ownership table (worker, owned paths, forbidden paths, model), locked shared interfaces, checks, decisions, status log.
-- `reports/<worker>.md`: one detailed report per worker.
+**Only the coordinator edits `board.md`** (single writer, no races):
 
-Rules:
+```text
+| worker | owns | model | branch | status | fix rounds |
+|---|---|---|---|---|---|
+| api | src/api/** | sonnet | swarm/job/api | running | 0 |
+```
 
-- **Single-writer rule:** only the coordinator edits `board.md`. Workers never write to it; each worker writes only its own report file with the normal file tools. This prevents write races.
-- **Absolute paths:** put absolute paths for the board, the plan and the worker's report file in every brief, because an isolated project copy runs from a different folder.
-- **Keep working files out of version control:** the job folder and any isolated project copies must not be committed. If the project's ignore list lacks them, offer to add them and wait for approval.
+Finish the board with a line that starts with `[done]` (or `[cancelled]`); resume detection depends on it. Keep `.swarm/` out of commits, and offer to add it to the ignore list.
 
-## 2. Ready-made setups by job type
+## 2. Micro-Brief (about 25 lines; workers see nothing else)
 
-- **Feature development:** one writer per disjoint module, merge into an integration branch, then one verifier.
-- **Bug hunt:** 2 or 3 read-only scouts test competing hypotheses in parallel, one writer fixes the root cause, one verifier checks.
-- **Scan or research:** one read-only scout per source or question; the coordinator writes the synthesis.
-- **Review:** read-only workers examine the same change from separate angles (correctness, security, performance).
-- **Bulk change:** disjoint file groups, one writer per group, integration merge, verifier.
-- **Comparative experiments (benchmarks, thesis runs):** one worker per experiment with identical input, metric and report layout; the coordinator compares.
+```text
+JOB: <name>   WORKER: <name>   MODEL: <sonnet|opus>
+GOAL: <one sentence>
+BASE: <commit>  BRANCH: swarm/<job>/<worker>
+FIRST STEP: create your branch at BASE inside your own copy
+OWNS: <exact files or folders>
+DO NOT TOUCH: <paths, shared hotspots and their owner>
+LOCKED INTERFACES: <signatures, types, formats or their file paths>
+CONTEXT: <2 to 5 facts that are hard to discover>
+SETUP: <what the user already prepared, or none>
+CHECKS: <quiet commands, in order>
+DONE WHEN: <observable criteria>
+REPORT: <path inside your copy, under .swarm/<job>/reports/>
+PLAN: <absolute path of plan.md, read only>
+IF BLOCKED: do not guess; reply STATUS: [blocked]
+IF A SHARED FILE MUST CHANGE: stop; reply NEEDED_SHARED_CHANGE: <file> -> <minimal change>
+REPLY: 5-line header, then at most 60 lines in total
+```
+
+`FIRST STEP` matters: by default an isolated copy starts from the remote's default branch, not from your local commit. Point at reports by path; never paste them.
 
 ## 3. Starting workers
 
-Start independent workers together in one message, in the background. Give short meaningful names such as `parser`, `calc`, `ui`, `verifier`, never `agent-1`.
+Start independent workers together, in the background, with short names (`parser`, `calc`, `ui`). Request an isolated copy for every writer in a version-controlled project. If copies are unavailable, tell the user and agree on another way; in a folder without version control, enforce strictly disjoint ownership instead. Read-only scouts need no copy.
 
-Roles shipped with this plugin (use the plugin prefix `scout-swarm:` in front of the name):
+## 4. Coordination
 
-- **swarm-architect:** plan reviewer, Opus, read-only, used only in the planning phase.
-- **swarm-scout:** reader and mapper, Sonnet, read-only. If the plugin roles are unavailable, use the session's built-in read-only explorer on Sonnet.
-- **swarm-writer:** implementation worker, Sonnet by default. Request an isolated project copy for every writer in a version-controlled project. For parts the plan marks critical, or on escalation, choose Opus when starting it. If plugin roles are unavailable, use the general-purpose worker with an explicit model.
-- **swarm-verifier:** independent checker, Opus by default (Sonnet in economy mode or for non-critical work). It never edits source files. If plugin roles are unavailable, use a general-purpose worker told not to edit anything.
+- Read the reply header first; open a report only when the header is not enough. Record branch and copy path on the board, then send one line to the user.
+- **NEEDED_SHARED_CHANGE:** the coordinator decides. Apply it once through the shared file's single owner (or yourself if tiny and frozen interfaces allow), update the base commit, and tell the affected workers. If it changes scope or a public interface, ask the user.
+- **Circuit breaker:** at most 2 fix rounds per worker, then 1 Opus escalation per part. If that fails, stop that part and report `[blocked]` with the evidence.
+- **Level 3:** after each wave, report results and usage so far, restate the cost of the next wave and wait for approval.
 
-If isolated project copies are unavailable or refused, do not improvise silently. Tell the user and ask. With approval, create one extra working copy per writer with the version-control tool and tell each writer to stay strictly inside its own copy. In a folder without version control, skip copies and enforce strictly disjoint file ownership.
+## 5. Integrate and finish
 
-## 4. Brief template and report contract
+1. Use `swarm/<job>/integration` (create it from the base commit unless Wave 0 already did) in a separate copy, so the user's checkout stays untouched. Merge worker branches in dependency order, core first.
+2. Verify the integrated state (two stages in `coding-gates.md`; for non-code work, check the output list). Critical and major findings go back to the owning writer.
+3. When green, merge into the user's branch with a merge commit and record it on the board (rollback needs it). If the user's checkout has uncommitted changes in the same files, stop and ask.
+4. Copy reports into `reports/`, remove the job's project copies, delete merged `swarm/<job>/*` branches, and close the board.
 
-Workers do not see this conversation. Keep each brief short but complete:
+Wrap-up: what was delivered, checks passed, open minor findings, worker count and models used, escalations.
 
-- **Scope:** the exact files and folders it owns and the paths it must not touch.
-- **Context:** locked interfaces from the plan, relevant project conventions, how to set up the environment if the user already prepared it, and the checks to run.
-- **Paths:** absolute path of the board (read only) and of the worker's own report file. Never paste another worker's report; give its path.
-- **Done criteria:** the exact checks that must pass.
-- **Stuck rule:** do not guess; write the blocker in your report and return `STATUS: [blocked]`.
+## 6. Post-Swarm Learning Loop
 
-Every worker's final reply starts with this header:
-
-```text
-STATUS: [done] | [blocked]
-BRANCH: <branch name or n/a>
-FILES_CHANGED: <comma-separated paths or none>
-COMMANDS_RUN: <check -> pass/fail>
-SUMMARY: <at most 3 lines; key result or exact blocker>
-```
-
-## 5. Coordination loop and two-stage verification
-
-As completion notices arrive:
-
-1. Read the summary header (open the report only if needed) and update the board. Record returned copy paths and branch names.
-2. **Handle failures with the circuit breaker:** at most 2 fix rounds per worker and 1 Opus escalation per part. Prefer continuing the same worker so it keeps its context; otherwise start a new one that points at the earlier report and the exact failure. If the breaker trips, stop and show the blocker to the user.
-3. **Integrate before final verification (Level 2 and 3 code jobs):** when all writers pass their own checks, create a temporary integration branch from the base branch, named `swarm/<job>/integration`. Merge writer branches in dependency order, core and interfaces first. Give non-trivial conflicts to a dedicated merge writer.
-4. **Verify the integrated state:** run the verifier against the integration branch (or the writer's branch at Level 1) and point it at the writer reports. The verifier never fixes source. Send critical and major findings back to the owning writer, merge again and re-verify. For a trivial one-line fix the coordinator may run the checks directly instead of starting another verifier.
-5. **Finish and clean up:** when everything is green, merge the integration branch into the base branch. Never publish changes to a remote unless the user asks. Remove temporary project copies and delete merged `swarm/<job>/*` branches. Keep the job folder for traceability unless the user asks to remove it.
-
-## 6. User feedback and wrap-up
-
-- **During:** one line per finished worker (name, model, pass or fail, reason for any escalation).
-- **Wrap-up:** deliverables, merged branches, checks passed, remaining minor findings, worker count, the exact Sonnet and Opus breakdown, and a reminder that the user can check quota with the usage view.
-- Update the project's status file if it keeps one.
-- If a reusable rule or split emerged, offer to add it to `SWARM_NOTES.md` and ask first.
+List only what this run actually showed: real merge conflicts and hotspot owners, commands that worked, parts that needed escalation. Propose them as additions to `SWARM_NOTES.md` and write them after one approval. Propose nothing if nothing new was learned.
