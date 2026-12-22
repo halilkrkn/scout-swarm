@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.1.2] - 2026-12-22
+
+### Removed
+
+- Removed displayName from plugin.json to match live v3.0.5 listing metadata.
+
 ## [3.1.1] - 2026-12-22
 
 ### Changed
@@ -48,6 +54,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Reworded the coding gates to meet plugin directory policy.
 
+[3.1.2]: https://github.com/halilkrkn/scout-swarm/compare/v3.1.1...v3.1.2
 [3.1.1]: https://github.com/halilkrkn/scout-swarm/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/halilkrkn/scout-swarm/compare/v3.0.5...v3.1.0
 [3.0.5]: https://github.com/halilkrkn/scout-swarm/releases/tag/v3.0.5

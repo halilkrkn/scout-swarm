@@ -2,7 +2,7 @@
 
 # Scout Swarm
 
-![Claude Code Plugin](https://img.shields.io/badge/Claude%20Code-Plugin-d97757) ![Version v3.1.1](https://img.shields.io/badge/version-v3.1.1-blue) ![License MIT](https://img.shields.io/badge/license-MIT-green) ![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen)
+![Claude Code Plugin](https://img.shields.io/badge/Claude%20Code-Plugin-d97757) ![Version v3.1.2](https://img.shields.io/badge/version-v3.1.2-blue) ![License MIT](https://img.shields.io/badge/license-MIT-green) ![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen)
 
 [English](#english) · [Türkçe](#türkçe)
 
