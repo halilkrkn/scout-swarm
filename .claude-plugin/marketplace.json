@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "scout-swarm",
-      "version": "3.1.0",
+      "version": "3.1.1",
       "description": "Checks the project, scores parallel fit, waits for your choice, then coordinates isolated workers with independent verification.",
       "source": "./plugins/scout-swarm"
     }

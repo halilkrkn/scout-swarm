@@ -2,7 +2,7 @@
 
 # Scout Swarm
 
-![Claude Code Plugin](https://img.shields.io/badge/Claude%20Code-Plugin-d97757) ![Version v3.1.0](https://img.shields.io/badge/version-v3.1.0-blue) ![License MIT](https://img.shields.io/badge/license-MIT-green) ![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen)
+![Claude Code Plugin](https://img.shields.io/badge/Claude%20Code-Plugin-d97757) ![Version v3.1.1](https://img.shields.io/badge/version-v3.1.1-blue) ![License MIT](https://img.shields.io/badge/license-MIT-green) ![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen)
 
 [English](#english) · [Türkçe](#türkçe)
 
@@ -57,15 +57,15 @@ These three start without changing your project:
 
 ### How it works
 
-1. **Preflight** with a small script: git state, project notes, unfinished jobs, detected ecosystems, conflict hotspots and co-change pairs.
+1. **Preflight** with the coordinator's built-in read-only tools: git state, uncommitted files, `SWARM_NOTES.md`, unfinished jobs under `.swarm/`, project manifests, and conflict hotspots and co-change pairs from the last 60 commits.
 2. **Parallel Fit Score** (0 to 100): disjointness, verifiability and scope value. Small or tightly coupled work stays with one agent.
 3. **Decision gate.** Nothing is written before you choose.
 4. **Wave 0 contract freeze**, then one isolated copy per writer.
 5. **Two-stage verification:** cheap mechanical checks first, then an independent verifier that reads diffs and checks test integrity.
 
-### Token design
+### Context and usage design
 
-- The preflight is a script, so project mapping costs a short report instead of a long exploration.
+- The preflight works from file names, manifests and history and ends in a short report, not a long exploration.
 - `SKILL.md` stays small; detailed references are loaded only when a step needs them.
 - Agents have fixed models, effort and tool limits: low-effort Sonnet scouts, Sonnet writers, Opus for review and verification.
 - Briefs and reports have length limits, and check output is cut to its last lines.
@@ -79,7 +79,7 @@ In a small end-to-end test with an earlier version, a swarm used far more usage 
 
 In Claude Code, open the plugin manager, add the marketplace `halilkrkn/scout-swarm`, then enable the `scout-swarm` plugin. Run it with `/scout-swarm` or ask for a swarm or a parallel team.
 
-You need Git for isolated copies and Python 3 for the preflight. Without Python, the same facts are gathered with read-only tools.
+You need Git for isolated copies and change history. The plugin is plain Markdown, JSON and images, with nothing else to install.
 
 Optional: copy `examples/SWARM_NOTES.md` to your project root as `SWARM_NOTES.md`, or run `/scout-swarm init`.
 
@@ -94,8 +94,7 @@ scout-swarm/
 │   ├── agents/                  architect, scout, writer, verifier
 │   └── skills/scout-swarm/
 │       ├── SKILL.md
-│       ├── references/          modes, execution, coding gates, project notes
-│       └── scripts/preflight.py
+│       └── references/          modes, execution, coding gates, project notes
 ├── evals/scenarios.md
 ├── examples/SWARM_NOTES.md
 ├── CHANGELOG.md
@@ -106,14 +105,14 @@ scout-swarm/
 
 **Network and dependencies**
 
-- The plugin ships no hooks, servers or external packages, and its script makes no network calls. It uses only the Python standard library.
+- The plugin ships no scripts, hooks, servers or external packages, only Markdown, JSON and images. It makes no network calls of its own.
 - Your prompts and code are processed by Claude Code as usual. The plugin sends nothing anywhere else.
 - Claude Code itself may refresh the remote default branch when it creates an isolated copy. Your project's own build and tests, run after approval, may use the network or have other effects.
 
-**The preflight script**
+**The preflight step**
 
-- `preflight.py` only reads: it lists files, reads small parts of job notes, and runs read-only git queries. It writes nothing to disk.
-- It prints file and folder names, branch name and commit statistics into your session.
+- The coordinator uses its read-only tools: it lists files, reads project manifests and job notes, and queries version-control status and history. It writes nothing to disk.
+- File and folder names, the branch name and commit statistics appear in your session.
 
 **What can change, and only after you choose**
 
@@ -181,15 +180,15 @@ Bu üçü projenizi değiştirmeden başlar:
 
 ### Nasıl çalışır
 
-1. Küçük bir betikle **ön keşif:** git durumu, proje notu, yarım işler, algılanan ekosistemler, çakışma noktaları ve birlikte değişen modüller.
+1. Koordinatörün yerleşik salt okunur araçlarıyla **ön keşif:** git durumu, kirli dosyalar, `SWARM_NOTES.md`, `.swarm/` altındaki yarım işler, proje manifestleri ve son 60 commit'ten çakışma noktaları ile birlikte değişen modül çiftleri.
 2. **Paralellik Skoru** (0–100): ayrıklık, doğrulanabilirlik ve kapsam değeri. Küçük veya sıkı bağlı iş tek ajanda kalır.
 3. **Karar kapısı.** Siz seçmeden hiçbir şey yazılmaz.
 4. **Wave 0 sözleşme dondurma**, sonra her yazara ayrı proje kopyası.
 5. **İki aşamalı doğrulama:** önce ucuz mekanik kontroller, sonra diff okuyan ve test bütünlüğünü denetleyen bağımsız doğrulayıcı.
 
-### Token tasarımı
+### Bağlam ve kullanım tasarımı
 
-- Ön keşif bir betiktir; proje haritası uzun bir araştırma yerine kısa bir rapora mal olur.
+- Ön keşif dosya adları, manifestler ve geçmişle çalışır; uzun bir araştırma yerine kısa bir raporla biter.
 - `SKILL.md` kısadır; ayrıntılar yalnızca gerektiğinde yüklenir.
 - Ajanların modeli, eforu ve araçları sabittir.
 - Brif ve raporların uzunluğu sınırlıdır; kontrol çıktıları son satırlara kırpılır.
@@ -203,13 +202,13 @@ Bu üçü projenizi değiştirmeden başlar:
 
 Claude Code'da eklenti yöneticisini açın, `halilkrkn/scout-swarm` marketini ekleyin ve `scout-swarm` eklentisini etkinleştirin. `/scout-swarm` ile ya da swarm veya paralel ekip isteyerek çalıştırın.
 
-Yalıtılmış kopyalar için Git, ön keşif için Python 3 gerekir. Python yoksa aynı bilgiler salt okunur araçlarla toplanır. İsterseniz `examples/SWARM_NOTES.md` dosyasını proje köküne `SWARM_NOTES.md` adıyla kopyalayın ya da `/scout-swarm init` çalıştırın. Depo yapısı [yukarıda](#repository-layout) gösterilmiştir.
+Yalıtılmış kopyalar ve değişiklik geçmişi için Git gerekir. Eklenti yalnızca Markdown, JSON ve görsellerden oluşur; ayrıca kurulacak bir şey yoktur. İsterseniz `examples/SWARM_NOTES.md` dosyasını proje köküne `SWARM_NOTES.md` adıyla kopyalayın ya da `/scout-swarm init` çalıştırın. Depo yapısı [yukarıda](#repository-layout) gösterilmiştir.
 
 ### Yerel yan etkiler, güvenlik ve veri politikası
 
-- Eklentide hook, sunucu veya harici paket yoktur; betik hiçbir ağ çağrısı yapmaz.
+- Eklentide betik, hook, sunucu veya harici paket yoktur; kendi başına ağ çağrısı yapmaz.
 - İstemleriniz ve kodunuz her zamanki gibi Claude Code tarafından işlenir; eklenti başka bir yere veri göndermez. Claude Code yalıtılmış kopya açarken uzak ana dalı tazeleyebilir; onaydan sonra çalışan kendi build ve testleriniz ağ kullanabilir.
-- `preflight.py` salt okunurdur: dosyaları listeler, iş notlarının küçük bir bölümünü okur, salt okunur git sorguları çalıştırır, diske yazmaz.
+- Ön keşif salt okunurdur: dosyaları listeler, proje manifestlerini ve iş notlarını okur, git durumunu ve geçmişini sorgular, diske yazmaz.
 - Yalnızca seçiminizden sonra: `.swarm/` klasörü (plan, pano, raporlar), yalıtılmış kopyalar, yerel `swarm/*` dalları ve commit'leri, iş bitince mevcut dalınıza bir birleştirme commit'i oluşur. `SWARM_NOTES.md` ayrı onayla yazılır.
 - İstemediğiniz sürece uzak depoya yayınlama yapılmaz; geçmiş yeniden yazılmaz.
 - Bunlar bir yapay zekâ modeline verilen yönergelerdir, korumalı alan değildir. İzin sorularını açık tutun ve değişiklikleri paylaşmadan önce gözden geçirin.

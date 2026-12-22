@@ -15,7 +15,7 @@ A frozen interface that must change mid-run pauses the affected writers until th
 
 ## 2. Quiet checks
 
-Use the project's own checks; those in `SWARM_NOTES.md` come first; otherwise find them in the manifests of the ecosystems the preflight named. Order, cheapest first, stop at the first failure: build, style and types, tests of changed modules, full suite. Use quiet output modes and keep failing logs to the last 40 lines.
+Use the project's own checks; those in `SWARM_NOTES.md` come first; otherwise find them in the project manifests noted during Step 1. Order, cheapest first, stop at the first failure: build, style and types, tests of changed modules, full suite. Use quiet output modes and keep failing logs to the last 40 lines.
 
 A project copy holds only tracked files. If checks need something else, ask the user; do not fetch or add it yourself. Writers testing at the same time use separate temporary locations and ports.
 

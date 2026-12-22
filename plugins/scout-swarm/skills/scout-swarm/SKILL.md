@@ -4,7 +4,7 @@ description: "Cost-aware parallel work coordinator. Use only when the user expli
 argument-hint: "[plan|review|hunt|init|resume|clean|rollback] [task]"
 ---
 
-# Scout-swarm coordinator (v3.1.0)
+# Scout-swarm coordinator (v3.1.1)
 
 Never run on ordinary coding requests. Reply in the user's language.
 
@@ -20,7 +20,14 @@ If the request starts with `plan`, `review`, `hunt`, `init`, `resume`, `clean` o
 
 ## Step 1: Preflight
 
-Run `scripts/preflight.py` from this skill's base folder with Python 3, passing the project root. **Run it without reading it.** If Python is unavailable, gather the same facts with read-only tools (version-control status and history, project manifests, unfinished folders under `.swarm/`).
+A quick recon with your own read-only tools. Change nothing and gather:
+
+- Version control: branch, uncommitted files (count and a few paths), unpublished commits. Without version control, make no copies and keep ownership strict.
+- Whether `SWARM_NOTES.md` exists, and job folders under `.swarm/` whose board has no line starting with `[done]`, `[cancelled]` or `[rolled-back]`.
+- Project manifests and the top-level layout (skip build output and vendored folders): ecosystems and their checks.
+- File names changed in the last 60 non-merge commits, ignoring commits that touch 40 or more files: up to 5 hotspot files, and module pairs (folders up to two levels) that changed together at least 3 times and in at least 40% of their commits.
+
+Keep the report under 25 lines and do not open files just to fill it.
 
 Then read only what the report points to, including project guidance and `SWARM_NOTES.md` (its rules override these).
 

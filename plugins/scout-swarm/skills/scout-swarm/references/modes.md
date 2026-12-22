@@ -22,7 +22,7 @@ Read-only review of a change set, without project copies.
 
 ## init
 
-1. Run the preflight and draft `SWARM_NOTES.md` from it, using the template in `project-config.md`: base branch, ownership, hotspot owners, and the checks found in the project manifests. Mark every guess as a guess.
+1. Do the read-only preflight (Step 1 of the main file) and draft `SWARM_NOTES.md` from it, using the template in `project-config.md`: base branch, ownership, hotspot owners, and the checks found in the project manifests. Mark every guess as a guess.
 2. Show the draft. Save it only after approval. If the file already exists, show a diff and do not overwrite it.
 
 ## resume

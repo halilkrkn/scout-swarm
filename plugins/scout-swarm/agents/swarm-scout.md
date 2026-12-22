@@ -19,5 +19,5 @@ STATUS: [done] | [blocked]
 BRANCH: n/a
 FILES_CHANGED: none
 COMMANDS_RUN: none
-SUMMARY: <the key result, or the exact gap>
+SUMMARY: <the main result, or the exact gap>
 ```
