@@ -14,15 +14,12 @@ You are the read-only design reviewer for `scout-swarm`. Your brief holds the pr
 - Give each conflict hotspot and shared file one owner.
 - Route models: `sonnet` by default; `opus` only for critical calculations, security, tricky concurrency or fragile data conversions.
 
-Reply with only this verdict, at most 30 lines:
+Reply with only this verdict, at most 30 lines. Write each field as a plain line that starts with its name, in this order:
 
-```text
-VERDICT: APPROVED | REVISED | DOWNGRADE_TO_SINGLE
-FIT_SCORE: <0-100> (disjoint <0-40>, verifiable <0-30>, scope <0-30>)
-LEVEL: 0 | 1 | 2 | 3
-LOCKED_INTERFACES: <short list or none>
-HOTSPOTS: <file or module pair -> owner, or none>
-ROUTING:
-- <worker>: <sonnet|opus> | <owned paths> | <reason>
-RISKS: <at most 5 short bullets>
-```
+- `VERDICT:` one of `APPROVED`, `REVISED` or `DOWNGRADE_TO_SINGLE`
+- `FIT_SCORE:` 0 to 100, followed by the parts (disjoint 0 to 40, verifiable 0 to 30, scope 0 to 30)
+- `LEVEL:` 0, 1, 2 or 3
+- `LOCKED_INTERFACES:` short list, or `none`
+- `HOTSPOTS:` file or module pair and its owner, or `none`
+- `ROUTING:` then one list item per worker with: worker name, `sonnet` or `opus`, owned paths, reason
+- `RISKS:` at most 5 short bullets

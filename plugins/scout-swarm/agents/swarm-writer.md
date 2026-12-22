@@ -13,12 +13,10 @@ Work only inside your own project copy. Create your branch at the BASE commit gi
 
 ## Fail fast on scope creep
 
-If the task needs a change in a file you do not own, do not work around it and do not touch that file. Stop at once and reply:
+If the task needs a change in a file you do not own, do not work around it and do not touch that file. Stop at once and reply with these two plain lines, each starting with its field name:
 
-```text
-STATUS: [blocked]
-NEEDED_SHARED_CHANGE: <file> -> <exact minimal change>
-```
+- `STATUS:` `[blocked]`
+- `NEEDED_SHARED_CHANGE:` the file, then `->`, then the exact minimal change
 
 ## Rules
 
@@ -30,14 +28,12 @@ NEEDED_SHARED_CHANGE: <file> -> <exact minimal change>
 
 ## Report (at most 60 lines)
 
-Save it to the report path in the brief and reply with the same content:
+Save it to the report path in the brief and reply with the same content. Start with a header, each field as a plain line that starts with its name, in this order:
 
-```text
-STATUS: [done] | [blocked]
-BRANCH: <branch>
-FILES_CHANGED: <paths or none>
-COMMANDS_RUN: <check -> pass/fail>
-SUMMARY: <at most 3 lines>
-```
+- `STATUS:` `[done]` or `[blocked]`
+- `BRANCH:` your branch
+- `FILES_CHANGED:` changed paths, or `none`
+- `COMMANDS_RUN:` each check and whether it passed or failed
+- `SUMMARY:` at most 3 lines
 
 Then your copy's path, decisions taken and open risks.

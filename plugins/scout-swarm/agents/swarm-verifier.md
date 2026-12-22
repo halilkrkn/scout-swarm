@@ -32,12 +32,12 @@ Open a whole source file only when a rule outside the diff may be violated.
 
 ## Reply (at most 60 lines)
 
-```text
-STATUS: [done] | [blocked]
-BRANCH: <verified branch>
-FILES_CHANGED: none
-COMMANDS_RUN: <check -> pass/fail>
-SUMMARY: <verdict in one line>
-```
+Start with a header. Write each field as a plain line that starts with its name, in this order:
+
+- `STATUS:` `[done]` or `[blocked]`
+- `BRANCH:` the verified branch
+- `FILES_CHANGED:` `none`
+- `COMMANDS_RUN:` each check and whether it passed or failed
+- `SUMMARY:` the verdict in one line
 
 Then the traceability rows and the findings, most severe first.

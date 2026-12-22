@@ -19,28 +19,22 @@ A `scout: haiku` line in `SWARM_NOTES.md` makes mapping cheaper. Never use Haiku
 
 A plain file in the project root. The user owns it; scout-swarm reads it and writes it only after approval (`init` or the learning loop). Its rules override the plugin defaults.
 
-```markdown
-# Swarm notes
+Template: give the file the title `Swarm notes` and these sections as second-level headings, each holding list items.
 
-## Base branch
-- main
-
-## Roles and ownership
-- api: src/api/** ; must not touch: src/ui/**
-- calc: src/calc/** ; critical module
-- shared files (manifests, lock files, route registration): one merge writer
-
-## Models
-- scout: sonnet
-- calc: opus
-- verifier: opus
-- others: sonnet
-
-## Rules
-- Never weaken tests to make them pass.
-
-## Checks
-- quiet build command
-- quiet lint command
-- quiet test command
-```
+- **Base branch**
+  - `main`
+- **Roles and ownership**
+  - `api: src/api/** ; must not touch: src/ui/**`
+  - `calc: src/calc/** ; critical module`
+  - `shared files (manifests, lock files, route registration): one merge writer`
+- **Models**
+  - `scout: sonnet`
+  - `calc: opus`
+  - `verifier: opus`
+  - `others: sonnet`
+- **Rules**
+  - Never weaken tests to make them pass.
+- **Checks**
+  - quiet build command
+  - quiet lint command
+  - quiet test command

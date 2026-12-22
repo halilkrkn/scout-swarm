@@ -10,34 +10,32 @@ Create `.swarm/<short-job>/`:
 
 **Only the coordinator edits `board.md`** (single writer, no races):
 
-```text
 | worker | owns | model | branch | status | fix rounds |
 |---|---|---|---|---|---|
-| api | src/api/** | sonnet | swarm/job/api | running | 0 |
-```
+| api | `src/api/**` | sonnet | `swarm/job/api` | running | 0 |
 
 Finish the board with a line that starts with `[done]` (or `[cancelled]`); resume detection depends on it. Keep `.swarm/` out of commits, and offer to add it to the ignore list.
 
 ## 2. Micro-Brief (about 25 lines; workers see nothing else)
 
-```text
-JOB: <name>   WORKER: <name>   MODEL: <sonnet|opus>
-GOAL: <one sentence>
-BASE: <commit>  BRANCH: swarm/<job>/<worker>
-FIRST STEP: create your branch at BASE inside your own copy
-OWNS: <exact files or folders>
-DO NOT TOUCH: <paths, shared hotspots and their owner>
-LOCKED INTERFACES: <signatures, types, formats or their file paths>
-CONTEXT: <2 to 5 facts that are hard to discover>
-SETUP: <what the user already prepared, or none>
-CHECKS: <quiet commands, in order>
-DONE WHEN: <observable criteria>
-REPORT: <path inside your copy, under .swarm/<job>/reports/>
-PLAN: <absolute path of plan.md, read only>
-IF BLOCKED: do not guess; reply STATUS: [blocked]
-IF A SHARED FILE MUST CHANGE: stop; reply NEEDED_SHARED_CHANGE: <file> -> <minimal change>
-REPLY: 5-line header, then at most 60 lines in total
-```
+Write each field as a plain line that starts with its name:
+
+- `JOB:` job name; `WORKER:` worker name; `MODEL:` `sonnet` or `opus`
+- `GOAL:` one sentence
+- `BASE:` commit; `BRANCH:` `swarm/<job>/<worker>`
+- `FIRST STEP:` create your branch at BASE inside your own copy
+- `OWNS:` exact files or folders
+- `DO NOT TOUCH:` paths, shared hotspots and their owner
+- `LOCKED INTERFACES:` signatures, types, formats or their file paths
+- `CONTEXT:` 2 to 5 facts that are hard to discover
+- `SETUP:` what the user already prepared, or `none`
+- `CHECKS:` quiet commands, in order
+- `DONE WHEN:` observable criteria
+- `REPORT:` path inside your copy, under `.swarm/<job>/reports/`
+- `PLAN:` absolute path of `plan.md`, read only
+- `IF BLOCKED:` do not guess; reply `STATUS: [blocked]`
+- `IF A SHARED FILE MUST CHANGE:` stop; reply `NEEDED_SHARED_CHANGE: <file> -> <minimal change>`
+- `REPLY:` 5-line header, then at most 60 lines in total
 
 `FIRST STEP` matters: by default an isolated copy starts from the remote's default branch, not from your local commit. Point at reports by path; never paste them.
 
