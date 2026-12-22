@@ -1,6 +1,6 @@
 {
   "name": "scout-swarm",
-  "version": "3.1.3",
+  "version": "3.1.4",
   "description": "Cost-aware parallel work coordinator for Claude Code. Runs a read-only project preflight, scores parallel fit, waits for your choice before changing files, then uses isolated writers and independent verification.",
   "icon": "./.claude-plugin/icon.png",
   "author": {

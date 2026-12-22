@@ -4,7 +4,7 @@ description: "Cost-aware parallel work coordinator. Use only when the user expli
 argument-hint: "[plan|review|hunt|init|resume|clean|rollback] [task]"
 ---
 
-# Scout-swarm coordinator (v3.1.3)
+# Scout-swarm coordinator (v3.1.4)
 
 Never run on ordinary coding requests. Reply in the user's language.
 
